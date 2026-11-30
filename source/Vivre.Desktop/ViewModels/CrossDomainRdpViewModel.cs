@@ -154,7 +154,7 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
         }
 
         var session = new RdpSessionViewModel(hostNode.Name, settings, _activity);
-        session.CloseRequested += () => CloseSession(session); // e.g. the remote user logs off → close the tab
+        session.CloseRequested += () => CloseSession(session, "remote sign-out"); // e.g. the remote user logs off → close the tab
         Sessions.Add(session);
         OnPropertyChanged(nameof(HasSessions));
         SelectedSession = session;
@@ -169,11 +169,11 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
     {
         if (SelectedSession is { } session)
         {
-            CloseSession(session);
+            CloseSession(session, "Disconnect");
         }
     }
 
-    public void CloseSession(RdpSessionViewModel session)
+    public void CloseSession(RdpSessionViewModel session, string trigger = "closed")
     {
         int index = Sessions.IndexOf(session);
         if (index < 0)
@@ -182,6 +182,7 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
         }
 
         bool wasSelected = ReferenceEquals(SelectedSession, session);
+        _activity.Info(session.Title, $"Closing remote desktop session ({trigger}).");
 
         Sessions.Remove(session); // removing unloads the view → RdpSessionView disconnects + disposes the control
         OnPropertyChanged(nameof(HasSessions));
@@ -435,6 +436,7 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
         // The tab is closing — drop the sessions so their views unload and disconnect/dispose the controls.
         foreach (RdpSessionViewModel session in Sessions.ToArray())
         {
+            _activity.Trace(session.Title, "[RDP teardown] Cross-Domain RDP tab disposing — removing session");
             Sessions.Remove(session);
         }
     }

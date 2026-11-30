@@ -197,9 +197,10 @@ public partial class RdpSessionView : UserControl
     }
 
     /// <summary>Unsubscribes the control's events (BEFORE disconnecting, so its Disconnect() can't re-enter our
-    /// handlers), disconnects if live, then disposes the control + host panel. Used by Reconnect (rebuild) and
+    /// handlers), disconnects if live, detaches the host panel, then hands both to
+    /// <see cref="RdpControlRetirement"/> for deferred, bounded disposal. Used by Reconnect (rebuild) and
     /// DisposeSession (final teardown).</summary>
-    private void TearDownControl()
+    private void TearDownControl(string reason)
     {
         _verifyTimer.Stop();
 
@@ -226,15 +227,19 @@ public partial class RdpSessionView : UserControl
                 _rdp.Disconnect();
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // Best-effort teardown: the control may already be disconnecting.
+            _vm?.Log.Trace(_vm.Title, $"[RDP teardown] Disconnect() threw: {ex.Message}");
         }
 
         RdpHostElement.Child = null;
-        _rdp.Dispose();
+
+        // Never dispose inline: a synchronous Dispose here (inside Unloaded / the render pass, right after
+        // Disconnect) froze the whole window on APVHOP. RdpControlRetirement waits, bounded, for the control
+        // to finish disconnecting and disposes it later on the dispatcher — see its remarks.
+        RdpControlRetirement.Retire(_rdp, _hostPanel, Dispatcher, _vm?.Log, _vm?.Title ?? "RDP", reason);
         _rdp = null;
-        _hostPanel?.Dispose();
         _hostPanel = null;
     }
 
@@ -328,7 +333,7 @@ public partial class RdpSessionView : UserControl
         // Fully down: the OCX can't be reliably re-Connect()ed after a drop, so tear it down and build a FRESH
         // control on the same creation path, then reconnect with the same per-host settings (_vm.Settings,
         // resolved once when the session was opened). This keeps reconnect and first-connect identical.
-        TearDownControl();
+        TearDownControl("reconnect");
         _connected = false;
         _connectStarted = false;
         CreateControl();
@@ -600,7 +605,7 @@ public partial class RdpSessionView : UserControl
                 return;
             }
 
-            TearDownControl();
+            TearDownControl("legacy-server rebuild");
             _connected = false;
             _connectStarted = false;
             CreateControl();
@@ -1132,6 +1137,7 @@ public partial class RdpSessionView : UserControl
         {
             // Silent (no status write) — the tab just closes, like mstsc's window on logoff. Defer the
             // close so the control's own disconnect callback unwinds before we dispose it.
+            _vm?.Log.Trace(_vm.Title, $"[RDP teardown] remote sign-out detected (ext={extReason}, disc={e.discReason}) — closing tab");
             Dispatcher.BeginInvoke(() => _vm?.RequestClose());
             return;
         }
@@ -1269,6 +1275,6 @@ public partial class RdpSessionView : UserControl
             _vm.ReconnectRequested -= OnReconnectRequested;
         }
 
-        TearDownControl();
+        TearDownControl("session closed");
     }
 }
