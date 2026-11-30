@@ -18,6 +18,7 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- **Cross-Domain RDP: closing a session should no longer freeze the whole window.** A dump from APVHOP (2026-11-30) showed the UI thread stuck disposing the RDP control synchronously during the session view's unload. Disposal is now deferred, waits up to 10 s for the control to finish disconnecting, and a control that never disconnects is left undisposed with a warning instead of hanging Vivre. Session closes and teardown steps are now logged. Not yet confirmed on APVHOP.
 - Restore unique WhatsUp Gold name matches when the device uses an operator label or an IP-valued hostName, while retaining distinct-device-ID and qualified-name ambiguity guards.
 - WUA tasks explicitly specify the SYSTEM service-account logon method instead of relying on scheduler inference; local checks passed, while resolution of the reported Server 2012 R2 registration failure remains unverified on the target.
 - Fresh applicable scans no longer inherit checkboxes automatically cleared after a successful install, preventing misleading “No updates selected” on a repeat install; deliberate exclusions remain unchecked.

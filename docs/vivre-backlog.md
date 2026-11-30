@@ -27,6 +27,7 @@ The [UI/UX checklist](vivre-ui-ux-backlog.md) holds individual U decisions. The 
 | Area | Current status and next evidence needed |
 | --- | --- |
 | **APVPatching freeze / RDP loss** | 1.20.2 serializes per-host CU file work and clarifies lost-monitoring outcomes; local tests do not prove the production freeze resolved. Verify remote results before retrying timed-out jobs, then collect host/load evidence during the next operator-authorized run. See the release ledger. |
+| **APVHOP RDP-teardown freeze (2026-11-30)** | Dump showed the UI thread blocked in `AxHost.Dispose` → mstscax `InPlaceDeactivate`, called from `RdpSessionView`'s Unloaded handler. Fix under Unreleased: `RdpControlRetirement` defers, bounds and logs disposal. The trigger that removed the session is still unknown (no close was logged); the next occurrence's `[RDP teardown]` log lines should name it. Needs confirmation on APVHOP. |
 | **U-21 — layout/scaling** | Local layout fixes and raster probes delivered; actual Windows DPI/text scaling, mixed monitors and narrow-window use remain unverified. |
 | **U-22 — accessibility/input** | Local focus/menu/name fixes delivered; physical keyboard and spoken screen-reader checks remain open. RDP host/folder credential naming and older validation announcements also need inspection; this is not solely a test checkbox. |
 | **Native popup behavior** | The library-search probe could not acquire keyboard focus in the latest shared-navigation batch; focused picker/editor checks passed separately. Keep native popup focus unverified within U-22. |
