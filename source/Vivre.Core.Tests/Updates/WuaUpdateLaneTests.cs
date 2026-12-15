@@ -265,6 +265,70 @@ public class WuaUpdateLaneTests
         Assert.Contains("0x80240438", status.Message);
     }
 
+    // --- the FIRST face as it really arrives over WinRM: Search() THROWS (ErrorActionPreference=Stop) ---
+
+    [Fact]
+    public async Task ScanAsync_thrown_transient_search_error_returns_a_transient_status_not_an_exception()
+    {
+        // Live capture (Dec 2026): 16 boxes showed "Scan failed — Exception from HRESULT: 0x80072EE2" with no
+        // retry, because the terminating Search() error was THROWN past TransientRetryRunner.
+        var service = new PatchService(new ThrowingHost(new RuntimeException("Exception from HRESULT: 0x80072EE2")));
+
+        HostPatchStatus status = await service.ScanAsync("NYC-SRV1", new PatchOptions(), credential: null);
+
+        Assert.Equal(PatchPhase.Error, status.Phase);
+        Assert.True(TransientWuaError.IsTransient(status.Message));
+        Assert.Contains("0x80072EE2", status.Message);
+        Assert.DoesNotContain("up to date", status.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ScanAsync_thrown_error_with_transient_hresult_only_on_inner_exception_is_transient()
+    {
+        // The code may ride only on the typed HResult of an inner COMException, not in any message text.
+        var inner = new System.Runtime.InteropServices.COMException("The operation timed out", unchecked((int)0x80072EE2));
+        var service = new PatchService(new ThrowingHost(new RuntimeException("Search failed", inner)));
+
+        HostPatchStatus status = await service.ScanAsync("NYC-SRV1", new PatchOptions(), credential: null);
+
+        Assert.Equal(PatchPhase.Error, status.Phase);
+        Assert.True(TransientWuaError.IsTransient(status.Message));
+        Assert.Contains("0x80072EE2", status.Message);
+    }
+
+    [Fact]
+    public async Task ScanAsync_thrown_non_transient_error_still_throws()
+    {
+        // Terminal throws keep their existing contract (the VM's catch surfaces them at once, no retry).
+        var service = new PatchService(new ThrowingHost(new RuntimeException("Exception from HRESULT: 0x80070005")));
+
+        await Assert.ThrowsAsync<RuntimeException>(() => service.ScanAsync("NYC-SRV1", new PatchOptions(), credential: null));
+    }
+
+    [Fact]
+    public async Task Thrown_transient_scan_error_is_retried_by_the_runner_and_recovers()
+    {
+        // End to end through the real retry runner: first attempt throws 0x80072EE2, second succeeds.
+        var host = new ThrowingHost(new RuntimeException("Exception from HRESULT: 0x80072EE2"))
+        {
+            AfterThrow = new PSExecutionResult([SearchStatusRow(2)], [], [], HadErrors: false),
+        };
+        var service = new PatchService(host);
+        int retries = 0;
+
+        HostPatchStatus status = await TransientRetryRunner.RunAsync(
+            attempt: ct => service.ScanAsync("NYC-SRV1", new PatchOptions(), credential: null, ct),
+            maxRetries: 3,
+            delay: (_, _) => Task.CompletedTask,
+            onRetrying: _ => retries++,
+            buildExhausted: HostPatchStatus.Unreachable,
+            CancellationToken.None);
+
+        Assert.Equal(1, retries);
+        Assert.Equal(PatchPhase.Available, status.Phase);
+        Assert.Equal(2, host.Calls);
+    }
+
     // --- the SECOND face: a search that returns without throwing but did not cleanly succeed ---
 
     [Fact]
@@ -495,6 +559,46 @@ public class WuaUpdateLaneTests
         var o = new PSObject();
         o.Properties.Add(new PSNoteProperty("SearchResultCode", resultCode));
         return o;
+    }
+
+    /// <summary>Throws <see cref="Error"/> on the first remote run (as a terminating remote-script error
+    /// does), then returns <see cref="AfterThrow"/> if set, otherwise throws again.</summary>
+    private sealed class ThrowingHost : IPowerShellHost
+    {
+        public ThrowingHost(Exception error) => Error = error;
+
+        public Exception Error { get; }
+
+        public PSExecutionResult? AfterThrow { get; init; }
+
+        public int Calls { get; private set; }
+
+        private Task<PSExecutionResult> Next()
+        {
+            Calls++;
+            return Calls > 1 && AfterThrow is not null ? Task.FromResult(AfterThrow) : Task.FromException<PSExecutionResult>(Error);
+        }
+
+        public Task<PSExecutionResult> RunLocalAsync(string script, CancellationToken cancellationToken = default) => Next();
+
+        public Task<PSExecutionResult> RunRemoteAsync(
+            string host,
+            string script,
+            PSCredential? credential = null,
+            int port = 5985,
+            bool useSsl = false,
+            CancellationToken cancellationToken = default,
+            bool background = false) => Next();
+
+        public Task<PSExecutionResult> RunRemoteStreamingAsync(
+            string host,
+            string script,
+            Action<PSObject> onOutput,
+            PSCredential? credential = null,
+            int port = 5985,
+            bool useSsl = false,
+            CancellationToken cancellationToken = default,
+            bool background = false) => Next();
     }
 
     private sealed class FakeHost : IPowerShellHost

@@ -94,6 +94,32 @@ public static class TransientWuaError
     }
 
     /// <summary>
+    /// The transient HRESULT token carried by <paramref name="ex"/> or any inner exception — its typed
+    /// <see cref="Exception.HResult"/> or an <c>0x…</c> token in its message — or <c>null</c> when none.
+    /// Used where a WUA call surfaces as a THROWN exception (e.g. a terminating <c>Search()</c> error in a
+    /// remote script) rather than a returned status, so the caller can convert it into a status the
+    /// retry runner sees instead of letting it bypass the retry.
+    /// </summary>
+    public static string? TransientToken(Exception? ex)
+    {
+        for (Exception? e = ex; e is not null; e = e.InnerException)
+        {
+            if (Transient.Contains(e.HResult))
+            {
+                return "0x" + unchecked((uint)e.HResult).ToString("X8", CultureInfo.InvariantCulture);
+            }
+
+            string? token = FirstTransientToken(e.Message);
+            if (token is not null)
+            {
+                return token;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// The first transient HRESULT token (e.g. <c>"0x80072EE2"</c>) in <paramref name="message"/>, or
     /// <c>null</c> when none — used to name the code in the honest "couldn't reach Windows Update
     /// (0x…) after N tries" message after the retries are exhausted.

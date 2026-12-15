@@ -618,7 +618,7 @@ public static class HelpContent
                 "The Status chip colour: grey = idle · blue = working (scanning/downloading/installing) · accent = updates available · amber = reboot pending · green = up to date (\"Done\" in Health) · red = error. 2016 boxes also show Staging / Cleaning up / Rebooting / Cleaned pills.",
                 "During install the Progress bar fills (download is the first half, install the second).",
                 "When an operation finishes while you're watching, a banner summarises how many succeeded / failed — and if the window isn't focused, a Windows tray notification announces it instead.",
-                "\"Can't reach WU\" (red): the machine couldn't reach Windows Update — usually a brief network blip. Vivre quietly retries a few times first (you'll see \"Couldn't reach Windows Update — retrying (N/3)…\"); if it still can't get through it stops and tells you, rather than wrongly showing the box as \"Up to date.\" Just run Scan/Install again once the network settles.",
+                "\"Can't reach WU\" (red): the machine couldn't reach Windows Update — usually a brief network blip. Vivre quietly retries a few times first (you'll see \"Couldn't reach Windows Update — retrying (N/3)…\"); if it still can't get through it stops and tells you, rather than wrongly showing the box as \"Up to date.\" Just run Scan/Install again once the network settles. If the same machines fail every time, they probably can't reach Microsoft's update servers at all (firewall or proxy); try Update options ▸ Managed (WSUS/SCCM) for those.",
             ],
         },
         new HelpTopic

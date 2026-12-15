@@ -237,6 +237,14 @@ a false *"up to date"*/zero, and drop the installed count + reboot-pending. It s
 *"install was interrupted after it began — re-scan to confirm"* instead. Search/download transients
 (install never began) still retry.
 
+**(d) The thrown face must become a status.** The WinRM scan script runs with
+`$ErrorActionPreference = 'Stop'`, so a transient `Search()` failure arrives as a **thrown**
+`RuntimeException`, not a returned status. `TransientRetryRunner` only inspects returned statuses, so a
+thrown transient bypassed it entirely (live Dec 2026: 16 boxes showed "Scan failed — Exception from
+HRESULT: 0x80072EE2" with no retry). `WuaUpdateLane.ScanAsync` now converts any thrown exception whose
+chain carries a transient code (`TransientWuaError.TransientToken`, typed `HResult` or message token)
+into `HostPatchStatus.Failed`; non-transient throws keep their existing contract.
+
 **Coverage — all four paths:** WinRM scan, WinRM install, SMB-agent scan, SMB-agent install. The WinRM
 scan emits the search `ResultCode` as a status row that `ScanAsync` checks before the up-to-date path; the
 SMB-agent `RunScan`/`RunInstall` write a terminal Error line on a non-clean `ResultCode` (a **read-only**
