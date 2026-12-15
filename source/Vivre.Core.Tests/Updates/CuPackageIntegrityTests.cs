@@ -39,4 +39,30 @@ public sealed class CuPackageIntegrityTests : IDisposable
         Assert.Throws<OperationCanceledException>(() => SmbAgentLane.CopyPackage(source, target, new CancellationToken(true)));
         Assert.Equal(new byte[] { 3, 4 }, File.ReadAllBytes(target));
     }
+
+    [Fact]
+    public void UnbufferedCopyOverwritesWithIdenticalBytes()
+    {
+        // Odd, non-sector-aligned size: the no-buffering copy must still land every byte.
+        string source = Path.Combine(root, "big.msu"), target = Path.Combine(root, "big-copy.msu");
+        byte[] payload = Enumerable.Range(0, 3 * 1024 * 1024 + 777).Select(i => (byte)(i * 31)).ToArray();
+        File.WriteAllBytes(source, payload);
+        File.WriteAllBytes(target, [9, 9, 9]);
+        Vivre.Core.IO.UnbufferedFileCopy.Copy(source, target);
+        Assert.Equal(payload, File.ReadAllBytes(target));
+    }
+
+    [Fact]
+    public void CopyReportsEachPhaseEndingAtOneHundredPercent()
+    {
+        string source = Path.Combine(root, "progress.msu"), target = Path.Combine(root, "progress-copy.msu");
+        File.WriteAllBytes(source, new byte[2 * 1024 * 1024 + 5]);
+        var lines = new List<string>();
+        SmbAgentLane.CopyPackage(source, target, default, lines.Add);
+        foreach (string phase in new[] { "Checking package", "Copying package to host", "Verifying copy on host" })
+        {
+            Assert.Contains(lines, l => l.StartsWith(phase + " — 100% (2 / 2 MB)", StringComparison.Ordinal));
+        }
+        Assert.Equal(lines.Count, lines.Distinct().Count()); // throttled: no repeated identical lines
+    }
 }

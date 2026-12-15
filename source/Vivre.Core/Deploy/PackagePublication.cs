@@ -187,9 +187,13 @@ internal static class PackagePublication
         return HashStream(stream, token);
     }
 
-    internal static string HashStream(Stream stream, CancellationToken token)
+    internal static string HashStream(Stream stream, CancellationToken token) => HashStream(stream, token, null);
+
+    /// <summary>Hashes <paramref name="stream"/>; <paramref name="onBytes"/> receives the running byte count.</summary>
+    internal static string HashStream(Stream stream, CancellationToken token, Action<long>? onBytes)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        long total = 0;
         byte[] buffer = System.Buffers.ArrayPool<byte>.Shared.Rent(128 * 1024);
         try
         {
@@ -199,6 +203,8 @@ internal static class PackagePublication
                 int count = stream.Read(buffer, 0, buffer.Length);
                 if (count == 0) break;
                 hash.AppendData(buffer, 0, count);
+                total += count;
+                onBytes?.Invoke(total);
             }
             return Convert.ToHexString(hash.GetHashAndReset());
         }

@@ -252,7 +252,8 @@ public sealed class SmbAgentLane : ISmbAgentLane
                     progress?.Report(new HostPatchStatus(PatchPhase.Scanning, "Copying package to host…"));
                     var transferTime = Stopwatch.StartNew();
                     _activity?.Info(host, $"CU transfer started (configured file limit across tabs: {CuPackageIo.Limit}).");
-                    CopyPackage(pkg.SourcePath, uncPackage, cancellationToken);
+                    CopyPackage(pkg.SourcePath, uncPackage, cancellationToken,
+                        text => progress?.Report(new HostPatchStatus(PatchPhase.Scanning, text)));
                     _activity?.Info(host, $"CU transfer verified in {transferTime.Elapsed.TotalSeconds:F1}s; ready for remote installation.");
                 }
                 return true;
@@ -506,29 +507,55 @@ public sealed class SmbAgentLane : ISmbAgentLane
         }
     }
 
-    /// <summary>Copies the CU package and verifies its full contents before agent launch.</summary>
-    internal static void CopyPackage(string sourcePath, string uncDest, CancellationToken token = default)
+    /// <summary>Copies the CU package and verifies its full contents before agent launch.
+    /// <paramref name="status"/> receives throttled per-phase progress text for the row.</summary>
+    internal static void CopyPackage(string sourcePath, string uncDest, CancellationToken token = default,
+        Action<string>? status = null)
     {
         token.ThrowIfCancellationRequested();
         // Keep the source read-locked through copy and verification so the expected digest
-        // describes the same source bytes that File.Copy reads. Preserve File.Copy metadata semantics.
-        using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        string expectedHash = Vivre.Core.Deploy.PackagePublication.HashStream(source, token);
+        // describes the same source bytes the copy reads. The copy bypasses the file cache (see
+        // UnbufferedFileCopy): a buffered multi-GB copy froze the whole controller. SequentialScan lets the
+        // cache drop hashed pages early instead of holding the whole package.
+        using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan);
         long expectedLength = source.Length;
+        var reporter = new PhaseReporter(status, expectedLength);
+        string expectedHash = Vivre.Core.Deploy.PackagePublication.HashStream(
+            source, token, done => reporter.Report("Checking package", done));
         token.ThrowIfCancellationRequested();
-        File.Copy(sourcePath, uncDest, overwrite: true);
-        VerifyPackageCopy(uncDest, expectedLength, expectedHash, token);
+        Vivre.Core.IO.UnbufferedFileCopy.Copy(sourcePath, uncDest, token,
+            (done, _) => reporter.Report("Copying package to host", done));
+        VerifyPackageCopy(uncDest, expectedLength, expectedHash, token,
+            done => reporter.Report("Verifying copy on host", done));
     }
 
     internal static void VerifyPackageCopy(string destination, long expectedLength, string expectedHash,
-        CancellationToken token = default)
+        CancellationToken token = default, Action<long>? onBytes = null)
     {
-        using var copied = new FileStream(destination, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var copied = new FileStream(destination, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan);
         if (copied.Length != expectedLength)
             throw new IOException($"Package copy was incomplete — {copied.Length:N0} of {expectedLength:N0} bytes reached the target.");
-        string actualHash = Vivre.Core.Deploy.PackagePublication.HashStream(copied, token);
+        string actualHash = Vivre.Core.Deploy.PackagePublication.HashStream(copied, token, onBytes);
         if (!string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
             throw new IOException("Package copy failed SHA-256 verification — the target contents differ from the source; installation was not started.");
+    }
+
+    /// <summary>Formats "Phase — 42% (700 / 1,650 MB)" at most once per whole percent or phase change.</summary>
+    internal sealed class PhaseReporter(Action<string>? sink, long totalBytes)
+    {
+        private string? _phase;
+        private int _lastPercent = -1;
+
+        public void Report(string phase, long done)
+        {
+            if (sink is null || totalBytes <= 0) return;
+            int percent = (int)Math.Clamp(done * 100 / totalBytes, 0, 100);
+            if (phase == _phase && percent == _lastPercent) return;
+            _phase = phase;
+            _lastPercent = percent;
+            sink(string.Format(CultureInfo.InvariantCulture, "{0} — {1}% ({2:N0} / {3:N0} MB)",
+                phase, percent, done / (1024 * 1024), totalBytes / (1024 * 1024)));
+        }
     }
 
     private static void CleanStaleRunFiles(string uncProgress, string? uncResult)
