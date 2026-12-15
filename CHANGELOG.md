@@ -8,6 +8,10 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- Clicking Install more than once while Vivre prepared the Server 2016 CU dialog opened several dialogs. A "Checking the build on N CU lane machines…" bar now shows during the few seconds of build checks, and extra Install clicks are ignored (logged in Activity), so only one dialog opens.
+
+### Fixed
+
 - **Scans that hit 0x80072EE2 now retry instead of failing at once.** Over WinRM, a Windows Update search timeout reached Vivre as an exception, which skipped the silent retry and showed "Scan failed — Exception from HRESULT: 0x80072EE2". It now shows "Couldn't reach Windows Update — retrying (n/3)…" and, if every try fails, the "Can't reach WU" result the Help guide describes.
 
 ## 1.21.0 — 2026-12-15

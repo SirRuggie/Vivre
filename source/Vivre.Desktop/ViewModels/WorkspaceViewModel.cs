@@ -3997,6 +3997,61 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             return;
         }
 
+        // Visible feedback for the seconds this build read takes before the CU dialog appears (it reads over DCOM).
+        CuPrecheckCount = flaggedBoxes.Count(b => !b.LcuVerifiedThisSession);
+        try
+        {
+            await ResolveAlreadyCurrentCoreAsync(flaggedBoxes, token);
+        }
+        finally
+        {
+            CuPrecheckCount = 0;
+        }
+    }
+
+    private int _cuPrecheckCount;
+
+    /// <summary>CU lane machines whose build is being read before the Install CU decision dialog; 0 when idle.</summary>
+    public int CuPrecheckCount
+    {
+        get => _cuPrecheckCount;
+        private set
+        {
+            if (_cuPrecheckCount == value) return;
+            _cuPrecheckCount = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsCuPrecheckRunning));
+            OnPropertyChanged(nameof(CuPrecheckText));
+        }
+    }
+
+    public bool IsCuPrecheckRunning => _cuPrecheckCount > 0;
+
+    public string CuPrecheckText => _cuPrecheckCount == 1
+        ? "Checking the build on 1 CU lane machine before the Server 2016 CU dialog opens…"
+        : $"Checking the build on {_cuPrecheckCount} CU lane machines before the Server 2016 CU dialog opens…";
+
+    private bool _installDecisionActive;
+
+    /// <summary>One Install decision (build check + CU dialog) at a time per tab: an extra Install click while one
+    /// is being prepared is ignored, so repeated clicks during the build read can't open duplicate dialogs.</summary>
+    public bool TryBeginInstallDecision()
+    {
+        if (_installDecisionActive)
+        {
+            _activity.Info(null, "Install is still preparing the Server 2016 CU dialog — the extra click was ignored.");
+            return false;
+        }
+
+        _installDecisionActive = true;
+        return true;
+    }
+
+    public void EndInstallDecision() => _installDecisionActive = false;
+
+    private async Task ResolveAlreadyCurrentCoreAsync(IReadOnlyList<Computer> flaggedBoxes, CancellationToken token)
+    {
+
         int targetUbr = _shared.Load().MonthlyCu?.TargetUbr ?? 0;
         var outcomes = new ConcurrentDictionary<string, LcuVerifyOutcome>(StringComparer.OrdinalIgnoreCase);
 

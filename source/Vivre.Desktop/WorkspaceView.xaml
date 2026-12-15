@@ -616,6 +616,22 @@
         <!-- Row 1 band between filter and grids: a StackPanel of slim banners, each Collapsed at idle, so
              the outer Grid.Row indexes stay unchanged. -->
         <StackPanel Grid.Row="1">
+        <!-- Install → Server 2016 CU dialog precheck: the build read can take seconds, so say so at once (an extra
+             Install click meanwhile is ignored; see TryBeginInstallDecision). Collapsed at idle. -->
+        <Border Margin="12,0,12,4"
+                Padding="10,6"
+                CornerRadius="4"
+                Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                BorderBrush="{DynamicResource SystemFillColorCautionBrush}"
+                BorderThickness="1"
+                Visibility="{Binding IsCuPrecheckRunning, Converter={StaticResource BoolToVis}}">
+            <StackPanel Orientation="Horizontal">
+                <ui:ProgressRing IsIndeterminate="True" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           Text="{Binding CuPrecheckText, Mode=OneWay}" />
+            </StackPanel>
+        </Border>
         <!-- P: amber "Checking vitals" banner.
              WinUI InfoBar style: takes its own slim height while visible, collapses when done.
              Bound to IsVitalsSweepRunning; grid stays fully interactive while it shows. -->
