@@ -42,6 +42,45 @@ internal static class StagedInstallInteraction
             return StagedInstallOutcome.ProceedNormally;
         }
 
+        // One decision at a time per tab: the build read below can take seconds, and an extra Install click in that
+        // window must not open a second dialog (or dispatch a second run). Ignored clicks dispatch nothing.
+        if (!vm.TryBeginInstallDecision())
+        {
+            return StagedInstallOutcome.Handled;
+        }
+
+        StagedInstallChoice choice;
+        try
+        {
+            (bool proceed, StagedInstallPlan? decided, choice) = await DecideAsync(owner, vm, targets, plan, targetScopeIsUnchanged);
+            if (!proceed)
+            {
+                return decided is null ? StagedInstallOutcome.Handled : StagedInstallOutcome.ProceedNormally;
+            }
+
+            plan = decided!;
+        }
+        finally
+        {
+            // Released once the dialog is closed — never held across the (possibly long) install it dispatches.
+            vm.EndInstallDecision();
+        }
+
+        await ExecuteChoiceAsync(choice,
+            () => InstallNormalAsync(vm, plan.Normal, allowPendingRebootInstall),
+            () => RunStageWorkflowAsync(owner, vm, plan.FlaggedNotStaged),
+            () => vm.InstallMinorOnlyAsync(plan.FlaggedNotStaged, allowPendingRebootInstall));
+
+        return StagedInstallOutcome.Handled;
+    }
+
+    /// <summary>Pre-dialog build check, re-plan and the decision dialog. Returns proceed=false with plan=null for
+    /// "handled, dispatch nothing", proceed=false with a plan for "no decision needed — install normally", or
+    /// proceed=true with the chosen action.</summary>
+    private static async Task<(bool Proceed, StagedInstallPlan? Plan, StagedInstallChoice Choice)> DecideAsync(
+        Window owner, WorkspaceViewModel vm, IReadOnlyList<Computer> targets, StagedInstallPlan plan,
+        Func<bool>? targetScopeIsUnchanged)
+    {
         // Before prompting, skip any flagged box already current this cycle (verified this session, or its UBR
         // already matches the target). Already-current boxes are marked verified (the skip is noted in the activity
         // log) and install their minor updates via WUA; fail-open leaves an unreadable box in the dialog. Re-plan so
@@ -49,29 +88,24 @@ internal static class StagedInstallInteraction
         await vm.ResolveAlreadyCurrentAsync(plan.FlaggedNotStaged);
         if (!await EnsureScopeUnchangedAsync(owner, targetScopeIsUnchanged))
         {
-            return StagedInstallOutcome.Handled;
+            return (false, null, StagedInstallChoice.Cancel);
         }
         plan = vm.PlanStagedInstall(targets);
         if (!plan.NeedsDecision)
         {
-            return StagedInstallOutcome.ProceedNormally; // every flagged box was already current → install all normally
+            return (false, plan, StagedInstallChoice.Cancel); // every flagged box was already current → install all normally
         }
 
         var dialog = new StagedInstallDecisionDialog(plan) { Owner = owner };
         dialog.ShowDialog();
-        if (dialog.Choice == StagedInstallChoice.Cancel) return StagedInstallOutcome.Handled;
+        if (dialog.Choice == StagedInstallChoice.Cancel) return (false, null, StagedInstallChoice.Cancel);
 
         if (!await EnsureScopeUnchangedAsync(owner, targetScopeIsUnchanged))
         {
-            return StagedInstallOutcome.Handled;
+            return (false, null, StagedInstallChoice.Cancel);
         }
 
-        await ExecuteChoiceAsync(dialog.Choice,
-            () => InstallNormalAsync(vm, plan.Normal, allowPendingRebootInstall),
-            () => RunStageWorkflowAsync(owner, vm, plan.FlaggedNotStaged),
-            () => vm.InstallMinorOnlyAsync(plan.FlaggedNotStaged, allowPendingRebootInstall));
-
-        return StagedInstallOutcome.Handled;
+        return (true, plan, dialog.Choice);
     }
 
     // One dispatch boundary for every dialog outcome. Unknown/dismissed choices fail closed.
