@@ -6,6 +6,10 @@ it ships, then gets a dated heading.
 
 ## Unreleased
 
+### Fixed
+
+- **Scans that hit 0x80072EE2 now retry instead of failing at once.** Over WinRM, a Windows Update search timeout reached Vivre as an exception, which skipped the silent retry and showed "Scan failed — Exception from HRESULT: 0x80072EE2". It now shows "Couldn't reach Windows Update — retrying (n/3)…" and, if every try fails, the "Can't reach WU" result the Help guide describes.
+
 ## 1.21.0 — 2026-12-15
 
 ### Changed

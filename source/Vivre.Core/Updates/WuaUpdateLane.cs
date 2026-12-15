@@ -125,6 +125,18 @@ public sealed class WuaUpdateLane
                     $"Can't reach over WinRM or SMB — not manageable right now ({viaSmb.Message}).")
                 : viaSmb;
         }
+        catch (Exception ex) when (ex is not OperationCanceledException && TransientWuaError.TransientToken(ex) is not null)
+        {
+            // The FIRST face of the transient failure as it really arrives over WinRM: the scan script runs
+            // with $ErrorActionPreference='Stop', so a Search() that hits the SLS timeout (0x80072EE2) is a
+            // terminating error and surfaces here as a THROWN RuntimeException, not a returned status. Left
+            // to escape, it bypassed TransientRetryRunner (which only inspects returned statuses) and landed
+            // in the VM's generic "Scan failed" catch with no retry. Return it as a transient status instead
+            // so the lane-level retry runs. Terminal (non-transient) throws keep their existing contract.
+            string token = TransientWuaError.TransientToken(ex)!;
+            string detail = TransientWuaError.IsTransient(ex.Message) ? ex.Message : $"{ex.Message} ({token})";
+            return HostPatchStatus.Failed($"Scan failed: {detail}");
+        }
 
         if (result.HadErrors && result.Output.Count == 0)
         {
