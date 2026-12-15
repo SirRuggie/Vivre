@@ -31,17 +31,25 @@ internal static class UnbufferedFileCopy
         string existingFileName, string newFileName, CopyProgressRoutine? progressRoutine,
         IntPtr data, IntPtr cancel, uint copyFlags);
 
-    public static void Copy(string source, string destination, CancellationToken token = default)
+    public static void Copy(string source, string destination, CancellationToken token = default,
+        Action<long, long>? onProgress = null)
     {
         token.ThrowIfCancellationRequested();
         if (!OperatingSystem.IsWindows())
         {
             File.Copy(source, destination, overwrite: true);
+            long length = new FileInfo(destination).Length;
+            onProgress?.Invoke(length, length);
             return;
         }
 
-        CopyProgressRoutine progress = (_, _, _, _, _, _, _, _, _) =>
-            token.IsCancellationRequested ? ProgressCancel : ProgressContinue;
+        CopyProgressRoutine progress = (totalSize, transferred, _, _, _, _, _, _, _) =>
+        {
+            if (token.IsCancellationRequested) return ProgressCancel;
+            try { onProgress?.Invoke(transferred, totalSize); }
+            catch (Exception) { /* a progress consumer must never abort the copy */ }
+            return ProgressContinue;
+        };
 
         bool ok = CopyFileEx(source, destination, progress, IntPtr.Zero, IntPtr.Zero, CopyFileNoBuffering);
         int error = ok ? 0 : Marshal.GetLastWin32Error();

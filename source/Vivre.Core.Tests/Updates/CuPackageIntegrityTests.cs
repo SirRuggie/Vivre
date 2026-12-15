@@ -51,4 +51,18 @@ public sealed class CuPackageIntegrityTests : IDisposable
         Vivre.Core.IO.UnbufferedFileCopy.Copy(source, target);
         Assert.Equal(payload, File.ReadAllBytes(target));
     }
+
+    [Fact]
+    public void CopyReportsEachPhaseEndingAtOneHundredPercent()
+    {
+        string source = Path.Combine(root, "progress.msu"), target = Path.Combine(root, "progress-copy.msu");
+        File.WriteAllBytes(source, new byte[2 * 1024 * 1024 + 5]);
+        var lines = new List<string>();
+        SmbAgentLane.CopyPackage(source, target, default, lines.Add);
+        foreach (string phase in new[] { "Checking package", "Copying package to host", "Verifying copy on host" })
+        {
+            Assert.Contains(lines, l => l.StartsWith(phase + " — 100% (2 / 2 MB)", StringComparison.Ordinal));
+        }
+        Assert.Equal(lines.Count, lines.Distinct().Count()); // throttled: no repeated identical lines
+    }
 }
