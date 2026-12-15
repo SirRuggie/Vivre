@@ -91,7 +91,7 @@ public sealed class RebootApprovalTests
         var approval = RebootApproval.Selected([new Computer("private-host-123")]);
         Assert.Contains("Starts gracefully", approval.VerifyPrompt);
         Assert.Contains("refused", approval.VerifyPrompt);
-        Assert.Contains("8 minutes (20 for staged Server 2016)", approval.VerifyPrompt);
+        Assert.Contains("8 minutes (20 for Server 2016 CU lane boxes)", approval.VerifyPrompt);
         Assert.Contains("unsaved work will be lost", approval.VerifyPrompt);
         Assert.Contains("1 selected machine(s)", approval.VerifyPrompt);
         Assert.DoesNotContain("private-host-123", approval.VerifyPrompt);

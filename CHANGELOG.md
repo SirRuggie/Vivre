@@ -6,6 +6,10 @@ it ships, then gets a dated heading.
 
 ## Unreleased
 
+### Changed
+
+- **Server 2016 CU lane uses one name for each step.** "Reboot Wave" is now **Reboot & verify** everywhere, matching the right-click menu (same action, no behaviour change). After Install CU, rows say **"CU installed — reboot needed"** instead of "STAGED — needs Reboot Wave", and cleanup says "ready to install CU" instead of "ready to Stage". "Stage" now refers only to Stage software.
+
 ### Added
 
 - **Max simultaneous CU file transfers** in Settings beside install concurrency: default 2, range 1–200, saved per user and shared across tabs. Changes adjust waiting file work without interrupting active transfers; remote installation concurrency stays separate.

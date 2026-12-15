@@ -21,7 +21,7 @@ public sealed class RebootApproval
     public string ForcePrompt => $"Force-reboot {Scope} now?\n\nApplications will be forced closed; unsaved work will be lost.";
     public string VerifyPrompt => $"Reboot and verify {Scope}?\n\n"
         + "Starts gracefully. If the reboot call is refused because someone is logged on (including a disconnected session), Vivre forces it immediately. "
-        + "Otherwise it forces after 8 minutes (20 for staged Server 2016). Forced reboots close applications; unsaved work will be lost.\n\n"
+        + "Otherwise it forces after 8 minutes (20 for Server 2016 CU lane boxes). Forced reboots close applications; unsaved work will be lost.\n\n"
         + "Vivre checks that servicing has finished before starting and then verifies each machine after restart. Run this when the machines are safe to restart.";
 
     public static RebootApproval Selected(IEnumerable<Computer> selected)
