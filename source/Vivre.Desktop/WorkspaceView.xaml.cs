@@ -1177,17 +1177,17 @@ public partial class WorkspaceView : UserControl
         }
     }
 
-    /// <summary>"Reboot needed" banner — Select them: selects exactly the rows that show "CU installed — reboot
-    /// needed" in the Windows Update grid. Selection only: it never starts a reboot. If the active chip hides
+    /// <summary>"Reboot needed" banner — Select them: selects exactly the rows that need a reboot (the rows that
+    /// offer the right-click Reboot &amp; verify item) in the Windows Update grid. Selection only: it never starts a reboot. If the active chip hides
     /// any of them, the filter returns to All first so every target can be selected and seen.</summary>
-    private void OnSelectCuRebootNeeded(object sender, RoutedEventArgs e)
+    private void OnSelectRebootNeeded(object sender, RoutedEventArgs e)
     {
         if (ViewModel is not { } vm || !vm.IsUpdateMode)
         {
             return;
         }
 
-        IReadOnlyList<Computer> targets = vm.CuRebootNeededRows();
+        IReadOnlyList<Computer> targets = vm.RebootNeededRows();
         if (targets.Count == 0)
         {
             return;

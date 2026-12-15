@@ -650,8 +650,9 @@
             </StackPanel>
         </Border>
 
-        <!-- "Reboot needed" banner: CU lane rows that have the CU installed this session and need a reboot.
-             Shown in every Patching filter so the next step is visible without the Server 2016 chip.
+        <!-- "Reboot needed" banner: every row that offers the right-click Reboot & verify item (reboot-pending,
+             or a failed install with a confirmed pending reboot), with the CU lane share named. Shown in every
+             Patching filter so the next step after an install is visible without the right-click menu.
              "Select them" only selects rows; the reboot still needs the Reboot & verify click + confirm
              (same OnRebootAndVerify handler as the 2016 bar and the right-click menu). Collapsed at idle. -->
         <Border Margin="12,0,12,4"
@@ -666,7 +667,7 @@
                     <Style.Triggers>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding HasCuRebootNeeded}" Value="True" />
+                                <Condition Binding="{Binding HasRebootNeeded}" Value="True" />
                                 <Condition Binding="{Binding IsUpdateMode}" Value="True" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Visibility" Value="Visible" />
@@ -679,13 +680,13 @@
                                Foreground="{DynamicResource SystemFillColorCautionBrush}" />
                 <TextBlock VerticalAlignment="Center" FontSize="12" Margin="0,0,12,0" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                           Text="{Binding CuRebootNeededText, Mode=OneWay}" />
-                <ui:Button Content="Select them" Margin="0,0,4,0" Click="OnSelectCuRebootNeeded"
-                           ToolTip="Selects only the machines that show &quot;CU installed — reboot needed&quot;. Nothing reboots until you click Reboot &amp; verify and confirm." />
+                           Text="{Binding RebootNeededText, Mode=OneWay}" />
+                <ui:Button Content="Select them" Margin="0,0,4,0" Click="OnSelectRebootNeeded"
+                           ToolTip="Selects only the machines that need a reboot. Nothing reboots until you click Reboot &amp; verify and confirm." />
                 <ui:Button x:Name="BannerRebootVerifyButton" Content="Reboot &amp; verify…"
                            Icon="{ui:SymbolIcon ArrowClockwise24}" Margin="0,0,8,0"
                            IsEnabled="False" Click="OnRebootAndVerify"
-                           ToolTip="Reboots the selected machines so the installed CU takes effect, then confirms the build. Asks you to confirm first. Disabled until machines are selected." />
+                           ToolTip="Reboots the selected machines, then checks each one when it comes back (build for CU lane machines, a read-only rescan for others). Asks you to confirm first. Disabled until machines are selected." />
                 <TextBlock x:Name="BannerSelectHint" Text="Select machines first"
                            VerticalAlignment="Center" FontSize="11"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />

@@ -1288,9 +1288,9 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         OnPropertyChanged(nameof(HasServer2016));
         OnPropertyChanged(nameof(HasStagedServer2016));
         OnPropertyChanged(nameof(CuTargetSummary));
-        OnPropertyChanged(nameof(CuRebootNeededCount));
-        OnPropertyChanged(nameof(HasCuRebootNeeded));
-        OnPropertyChanged(nameof(CuRebootNeededText));
+        OnPropertyChanged(nameof(RebootNeededCount));
+        OnPropertyChanged(nameof(HasRebootNeeded));
+        OnPropertyChanged(nameof(RebootNeededText));
         OnPropertyChanged(nameof(CuLaneSummary));
         OnPropertyChanged(nameof(CuLaneNextStep));
         // The 2016 chip just vanished — never leave its (now-invisible) filter active hiding every row.
@@ -3262,7 +3262,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         int failed = rows.Count(r => r.PatchState == PatchState.Error);
         var parts = new List<string> { $"{done} installed" };
         if (staged2016 > 0) parts.Add($"{staged2016} CU installed — reboot needed (Reboot & verify)");
-        if (needReboot > 0) parts.Add($"{needReboot} need reboot");
+        if (needReboot > 0) parts.Add($"{needReboot} need a reboot — use Reboot & verify");
         if (unverifiedInstall > 0) parts.Add($"{unverifiedInstall} unverified — re-check");
         if (failed > 0) parts.Add($"{failed} failed");
         string summary = $"{label} finished — " + string.Join(", ", parts);
@@ -3896,16 +3896,16 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     private IReadOnlyList<Computer> Server2016Targets() =>
         StagePreconditions.SelectTargets(SelectedComputers, Computers);
 
-    /// <summary>CU lane rows that have the CU installed this session and need a reboot to finish
-    /// (<see cref="StagePreconditions.IsAwaitingCuReboot"/>). Drives the Patching banner shown in every filter,
-    /// so the next step is visible without the Server 2016 chip.</summary>
-    public int CuRebootNeededCount => Computers.Count(StagePreconditions.IsAwaitingCuReboot);
+    /// <summary>Rows that need a reboot — the same rows that offer the right-click Reboot &amp; verify item
+    /// (<see cref="RebootVerifyMenu.RebootNeeded"/>). Drives the Patching banner shown in every filter, so the
+    /// next step after an install is visible without the right-click menu.</summary>
+    public int RebootNeededCount => Computers.Count(c => RebootVerifyMenu.ShouldOfferRebootVerify(c, isUpdateMode: true));
 
-    public bool HasCuRebootNeeded => CuRebootNeededCount > 0;
+    public bool HasRebootNeeded => RebootNeededCount > 0;
 
-    public string CuRebootNeededText => CuRebootNeededCount == 1
-        ? "1 Server 2016 machine has the CU installed and needs a reboot to finish."
-        : $"{CuRebootNeededCount} Server 2016 machines have the CU installed and need a reboot to finish.";
+    /// <summary>e.g. "5 machines need a reboot (2 are CU lane)." — CU lane = <see cref="StagePreconditions.IsAwaitingCuReboot"/>.</summary>
+    public string RebootNeededText =>
+        RebootVerifyMenu.BannerText(RebootNeededCount, Computers.Count(StagePreconditions.IsAwaitingCuReboot));
 
     private bool? _cuConfigured;
 
@@ -3934,7 +3934,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     public string CuLaneNextStep => CuLaneProgress.From(CuConfigured, Computers).NextStep;
 
     /// <summary>The rows the banner's "Select them" selects. Selection only — never a reboot.</summary>
-    public IReadOnlyList<Computer> CuRebootNeededRows() => StagePreconditions.AwaitingCuReboot(Computers);
+    public IReadOnlyList<Computer> RebootNeededRows() => RebootVerifyMenu.RebootNeeded(Computers);
 
     public string CuTargetSummary =>
         $"Install CU / Verify: {Server2016Targets().Count} {(SelectedComputers.Count > 0 ? "selected" : "in tab")}";

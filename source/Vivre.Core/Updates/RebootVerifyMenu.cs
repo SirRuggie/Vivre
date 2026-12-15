@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Vivre.Core.Models;
 
 namespace Vivre.Core.Updates;
@@ -43,5 +45,22 @@ public static class RebootVerifyMenu
         return isUpdateMode
             && (computer.PatchState == PatchState.RebootPending
                 || (computer.PatchState == PatchState.Error && computer.RebootRequired == true));
+    }
+
+    /// <summary>The rows the Patching "reboot needed" banner counts and its "Select them" selects: exactly the
+    /// rows that offer the right-click Reboot &amp; verify item, in list order. Selection only — never a reboot.</summary>
+    public static IReadOnlyList<Computer> RebootNeeded(IEnumerable<Computer> rows) =>
+        rows.Where(c => ShouldOfferRebootVerify(c, isUpdateMode: true)).ToList();
+
+    /// <summary>The banner sentence, e.g. "5 machines need a reboot (2 are CU lane)."</summary>
+    public static string BannerText(int total, int cuLane)
+    {
+        string text = total == 1 ? "1 machine needs a reboot" : $"{total} machines need a reboot";
+        if (cuLane > 0)
+        {
+            text += total == 1 ? " (CU lane)" : cuLane == 1 ? " (1 is CU lane)" : $" ({cuLane} are CU lane)";
+        }
+
+        return text + ".";
     }
 }
