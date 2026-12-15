@@ -43,7 +43,7 @@ public class RebootMessageTextTests
     [InlineData("Reboot failed 14:58 — WinRM error")]
     // In-flight narration — always followed by a terminal write in the same flow, so it must not self-clear.
     [InlineData("Rebooting (force)…")]
-    [InlineData("Starting reboot wave…")]
+    [InlineData("Starting Reboot & verify…")]
     // Nothing to clear.
     [InlineData(null)]
     [InlineData("")]

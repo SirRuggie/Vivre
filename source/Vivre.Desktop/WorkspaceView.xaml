@@ -565,11 +565,16 @@
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                    Text="{Binding LcuPackagesFolder, Mode=OneWay, StringFormat='Drop the .msu in {0}'}" />
                     </WrapPanel>
-                    <!-- Workflow caption + the four actions -->
+                    <!-- Step tracker (display only): where the CU lane machines are, and the one next action.
+                         TextBlock.Text bindings, explicit OneWay (never a Run.Text — see panel spec). -->
+                    <TextBlock FontSize="12" Margin="0,0,0,2" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               Text="{Binding CuLaneSummary, Mode=OneWay}" />
+                    <TextBlock FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6" TextWrapping="Wrap"
+                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                               Text="{Binding CuLaneNextStep, Mode=OneWay}" />
+                    <!-- The four actions -->
                     <WrapPanel Orientation="Horizontal">
-                        <TextBlock VerticalAlignment="Center" FontSize="11" Margin="0,0,12,0"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Text="Clean up → Install CU → Reboot Wave → Verify." />
                         <ui:Button Content="Clean up"
                                    Icon="{ui:SymbolIcon Broom24}"
                                    Margin="0,0,4,0"
@@ -584,12 +589,17 @@
                                    Click="OnStage2016"
                                    ToolTip="Copies and installs this month's CU on selected Server 2016 CU lane machines (or all CU lane machines in this tab if none selected). Does not reboot; installation can affect performance. Reboot later to complete. If the package is missing, Vivre prompts before installation." />
                         <ui:Button x:Name="RebootWaveButton"
-                                   Content="Reboot Wave"
+                                   Content="Reboot &amp; verify"
                                    Icon="{ui:SymbolIcon ArrowClockwise24}"
                                    Margin="0,0,4,0"
                                    IsEnabled="False"
                                    Click="OnRebootAndVerify"
-                                   ToolTip="Select the 2016 box(es) you want to reboot, then click. Reboots + commits the selected staged boxes; confirms first — run overnight. Disabled until boxes are selected." />
+                                   ToolTip="Select the 2016 box(es) you want to reboot, then click. Reboots the selected boxes so the installed CU takes effect, then confirms the build. Asks you to confirm first — run overnight. Disabled until boxes are selected." />
+                        <!-- Visible reason for the disabled Reboot & verify button; toggled with its IsEnabled
+                             in OnGridSelectionChanged (default Visible: nothing is selected at load). -->
+                        <TextBlock x:Name="RebootSelectHint" Text="Select machines first"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         <ui:Button Content="Verify"
                                    Icon="{ui:SymbolIcon CheckmarkCircle24}"
                                    IsEnabled="{Binding HasServer2016, Mode=OneWay}"
@@ -603,11 +613,29 @@
             </Border>
         </Grid><!-- end outer filter bar Grid -->
 
-        <!-- P: amber "Checking vitals" banner — Row 1 (the now-empty layout band between filter and grids).
+        <!-- Row 1 band between filter and grids: a StackPanel of slim banners, each Collapsed at idle, so
+             the outer Grid.Row indexes stay unchanged. -->
+        <StackPanel Grid.Row="1">
+        <!-- Install → Server 2016 CU dialog precheck: the build read can take seconds, so say so at once (an extra
+             Install click meanwhile is ignored; see TryBeginInstallDecision). Collapsed at idle. -->
+        <Border Margin="12,0,12,4"
+                Padding="10,6"
+                CornerRadius="4"
+                Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                BorderBrush="{DynamicResource SystemFillColorCautionBrush}"
+                BorderThickness="1"
+                Visibility="{Binding IsCuPrecheckRunning, Converter={StaticResource BoolToVis}}">
+            <StackPanel Orientation="Horizontal">
+                <ui:ProgressRing IsIndeterminate="True" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           Text="{Binding CuPrecheckText, Mode=OneWay}" />
+            </StackPanel>
+        </Border>
+        <!-- P: amber "Checking vitals" banner.
              WinUI InfoBar style: takes its own slim height while visible, collapses when done.
              Bound to IsVitalsSweepRunning; grid stays fully interactive while it shows. -->
-        <Border Grid.Row="1"
-                Margin="12,0,12,4"
+        <Border Margin="12,0,12,4"
                 Padding="10,6"
                 CornerRadius="4"
                 Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
@@ -637,6 +665,50 @@
                 </TextBlock>
             </StackPanel>
         </Border>
+
+        <!-- "Reboot needed" banner: every row that offers the right-click Reboot & verify item (reboot-pending,
+             or a failed install with a confirmed pending reboot), with the CU lane share named. Shown in every
+             Patching filter so the next step after an install is visible without the right-click menu.
+             "Select them" only selects rows; the reboot still needs the Reboot & verify click + confirm
+             (same OnRebootAndVerify handler as the 2016 bar and the right-click menu). Collapsed at idle. -->
+        <Border Margin="12,0,12,4"
+                Padding="10,6"
+                CornerRadius="4"
+                Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                BorderBrush="{DynamicResource SystemFillColorCautionBrush}"
+                BorderThickness="1">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding HasRebootNeeded}" Value="True" />
+                                <Condition Binding="{Binding IsUpdateMode}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <WrapPanel Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="ArrowClockwise24" Margin="0,0,8,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                <TextBlock VerticalAlignment="Center" FontSize="12" Margin="0,0,12,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           Text="{Binding RebootNeededText, Mode=OneWay}" />
+                <ui:Button Content="Select them" Margin="0,0,4,0" Click="OnSelectRebootNeeded"
+                           ToolTip="Selects only the machines that need a reboot. Nothing reboots until you click Reboot &amp; verify and confirm." />
+                <ui:Button x:Name="BannerRebootVerifyButton" Content="Reboot &amp; verify…"
+                           Icon="{ui:SymbolIcon ArrowClockwise24}" Margin="0,0,8,0"
+                           IsEnabled="False" Click="OnRebootAndVerify"
+                           ToolTip="Reboots the selected machines, then checks each one when it comes back (build for CU lane machines, a read-only rescan for others). Asks you to confirm first. Disabled until machines are selected." />
+                <TextBlock x:Name="BannerSelectHint" Text="Select machines first"
+                           VerticalAlignment="Center" FontSize="11"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </WrapPanel>
+        </Border>
+        </StackPanel>
 
         <!-- Machines grid + update grid + the M13/M29 empty-state overlay are all siblings in root
              row 2 (deliberately NOT wrapped in an intermediate Grid: wrapping made the DataGrid report
@@ -1066,7 +1138,7 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
-                                <TextBlock Text="STAGED — needs Reboot Wave" FontSize="10" FontWeight="SemiBold"
+                                <TextBlock Text="CU installed — reboot needed" FontSize="10" FontWeight="SemiBold"
                                            VerticalAlignment="Center"
                                            Foreground="{DynamicResource SystemFillColorCautionBrush}" />
                             </Border>
@@ -1076,7 +1148,7 @@
                 </DataGridTemplateColumn>
                 <!-- Staged flag pill: shown only on confirmed 2016 rows the operator marked for the DISM staging
                      lane (RequiresStagedPatching). Neutral look — this is a configuration flag, distinct from the
-                     amber "STAGED — needs Reboot Wave" action tag in the Status cell. The WHOLE column's
+                     amber "CU installed — reboot needed" action tag in the Status cell. The WHOLE column's
                      Visibility is driven from code-behind by HasStagedServer2016 (hidden when nothing is flagged). -->
                 <DataGridTemplateColumn x:Name="StagedColumn" Header="CU lane" Width="Auto" MinWidth="64"
                                         SortMemberPath="RequiresStagedPatching">

@@ -521,6 +521,13 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         StopPendingFilterRefresh();
         _appliedFilterText = FilterText?.Trim() ?? string.Empty;
         RefreshFilter(reconfigureLiveProperties: true);
+
+        // Opening the 2016 bar re-reads the shared CU settings once, so its header and step tracker reflect a
+        // Settings change made since the tab opened (no per-recompute disk read).
+        if (value == RowFilter.Server2016)
+        {
+            RefreshCuSettingsSnapshot();
+        }
     }
 
     private DispatcherTimer CreateFilterDebounceTimer()
@@ -1178,11 +1185,21 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             case nameof(Computer.OsBuild):
                 MarkFleetDirty();
                 break;
+            // Install CU sets / a verified commit clears this flag; it feeds the "reboot needed" banner count.
+            case nameof(Computer.StagedThisSession):
+                MarkFleetDirty();
+                break;
+            // A scan result feeds the 2016 bar's "Scanned N of M" step; storms during a scan sweep, so coalesce.
+            case nameof(Computer.LastScannedApplicable):
+                MarkFleetDirty();
+                break;
             // The operator marked/unmarked a SINGLE box for staged patching — a rare one-off action, not a
             // sweep storm — so raise immediately (the Staged column should appear/disappear at once).
             case nameof(Computer.RequiresStagedPatching):
                 OnPropertyChanged(nameof(HasStagedServer2016));
                 OnPropertyChanged(nameof(CuTargetSummary));
+                OnPropertyChanged(nameof(CuLaneSummary));
+                OnPropertyChanged(nameof(CuLaneNextStep));
                 break;
         }
     }
@@ -1271,6 +1288,11 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         OnPropertyChanged(nameof(HasServer2016));
         OnPropertyChanged(nameof(HasStagedServer2016));
         OnPropertyChanged(nameof(CuTargetSummary));
+        OnPropertyChanged(nameof(RebootNeededCount));
+        OnPropertyChanged(nameof(HasRebootNeeded));
+        OnPropertyChanged(nameof(RebootNeededText));
+        OnPropertyChanged(nameof(CuLaneSummary));
+        OnPropertyChanged(nameof(CuLaneNextStep));
         // The 2016 chip just vanished — never leave its (now-invisible) filter active hiding every row.
         if (!HasServer2016 && ActiveFilter == RowFilter.Server2016) { ActiveFilter = RowFilter.All; }
         RaiseFleetChanged();
@@ -3196,16 +3218,16 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
 
         // 2016 lane — Stage: the two-bucket result the operator asked for. A staged box ends amber
         // (RebootPending); an already-current box ends green (Done). Both are successes — only Error is red.
-        if (string.Equals(label, "Stage", StringComparison.Ordinal))
+        if (string.Equals(label, "Install CU", StringComparison.Ordinal))
         {
             int staged = rows.Count(r => r.PatchState == PatchState.RebootPending);
             int current = rows.Count(r => r.PatchState == PatchState.Done);
             int errs = rows.Count(r => r.PatchState == PatchState.Error);
             var bits = new List<string>(3);
-            if (staged > 0) bits.Add($"{staged} staged — run Reboot Wave");
+            if (staged > 0) bits.Add($"{staged} CU installed — reboot needed (Reboot & verify)");
             if (current > 0) bits.Add($"{current} already current");
             if (errs > 0) bits.Add($"{errs} failed");
-            string s = bits.Count > 0 ? $"Stage finished — {string.Join(", ", bits)}" : "Stage finished";
+            string s = bits.Count > 0 ? $"Install CU finished — {string.Join(", ", bits)}" : "Install CU finished";
             if (errs > 0) s += " — see Activity log";
             OperationSeverity sev = errs == 0 ? OperationSeverity.Success
                 : (staged > 0 || current > 0) ? OperationSeverity.Warning
@@ -3215,7 +3237,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
 
         // 2016 lane — Clean up / Reboot Wave / Verify: a simple done/failed tally (reboot-pending rows are
         // still mid-commit during a wave, so they count as neither yet).
-        if (label is "Clean up" or "Reboot Wave" or "Verify")
+        if (label is "Clean up" or "Reboot & verify" or "Verify")
         {
             int ok = rows.Count(r => r.PatchState == PatchState.Done);
             int unverified = rows.Count(r => r.PatchState == PatchState.Unverified);
@@ -3239,8 +3261,8 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         int unverifiedInstall = rows.Count(r => r.PatchState == PatchState.Unverified);
         int failed = rows.Count(r => r.PatchState == PatchState.Error);
         var parts = new List<string> { $"{done} installed" };
-        if (staged2016 > 0) parts.Add($"{staged2016} staged — run Reboot Wave");
-        if (needReboot > 0) parts.Add($"{needReboot} need reboot");
+        if (staged2016 > 0) parts.Add($"{staged2016} CU installed — reboot needed (Reboot & verify)");
+        if (needReboot > 0) parts.Add($"{needReboot} need a reboot — use Reboot & verify");
         if (unverifiedInstall > 0) parts.Add($"{unverifiedInstall} unverified — re-check");
         if (failed > 0) parts.Add($"{failed} failed");
         string summary = $"{label} finished — " + string.Join(", ", parts);
@@ -3595,7 +3617,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
                 // guidance so a path that reaches this row directly can't silently do the wrong thing.
                 if (StagePreconditions.IsAlreadyStaged(computer.RebootRequired == true, computer.StagedThisSession))
                 {
-                    computer.UpdateMessage = "CU staged — run Reboot Wave before installing other updates.";
+                    computer.UpdateMessage = "CU installed — use Reboot & verify before installing other updates.";
                     return;
                 }
 
@@ -3607,7 +3629,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
                 if (StagedInstallPlanner.NeedsStageDecision(computer))
                 {
                     computer.UpdatePhase = PatchPhase.Idle.ToString();
-                    computer.UpdateMessage = "Needs CU staging — use the Install button in the toolbar to choose Stage or minor-only.";
+                    computer.UpdateMessage = "Needs the CU — use Install in the toolbar to choose Install CU or minor updates only.";
                     return;
                 }
                 // else: nothing to stage (no OS CU in scan), or the CU is already verified/committed this session →
@@ -3874,6 +3896,46 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     private IReadOnlyList<Computer> Server2016Targets() =>
         StagePreconditions.SelectTargets(SelectedComputers, Computers);
 
+    /// <summary>Rows that need a reboot — the same rows that offer the right-click Reboot &amp; verify item
+    /// (<see cref="RebootVerifyMenu.RebootNeeded"/>). Drives the Patching banner shown in every filter, so the
+    /// next step after an install is visible without the right-click menu.</summary>
+    public int RebootNeededCount => Computers.Count(c => RebootVerifyMenu.ShouldOfferRebootVerify(c, isUpdateMode: true));
+
+    public bool HasRebootNeeded => RebootNeededCount > 0;
+
+    /// <summary>e.g. "5 machines need a reboot (2 are CU lane)." — CU lane = <see cref="StagePreconditions.IsAwaitingCuReboot"/>.</summary>
+    public string RebootNeededText =>
+        RebootVerifyMenu.BannerText(RebootNeededCount, Computers.Count(StagePreconditions.IsAwaitingCuReboot));
+
+    private bool? _cuConfigured;
+
+    /// <summary>This month's KB and target build are saved (read once, refreshed when the 2016 bar opens).</summary>
+    private bool CuConfigured => _cuConfigured ??= ReadCuConfigured();
+
+    private bool ReadCuConfigured()
+    {
+        MonthlyCu? cu = _shared.Load().MonthlyCu;
+        return cu is not null && !string.IsNullOrWhiteSpace(cu.Kb) && cu.TargetUbr > 0;
+    }
+
+    private void RefreshCuSettingsSnapshot()
+    {
+        _cuConfigured = ReadCuConfigured();
+        OnPropertyChanged(nameof(MonthlyCuDisplay));
+        OnPropertyChanged(nameof(LcuPackagesFolder));
+        OnPropertyChanged(nameof(CuLaneSummary));
+        OnPropertyChanged(nameof(CuLaneNextStep));
+    }
+
+    /// <summary>2016 bar step tracker line (<see cref="CuLaneProgress.Summary"/>). Display only.</summary>
+    public string CuLaneSummary => CuLaneProgress.From(CuConfigured, Computers).Summary;
+
+    /// <summary>2016 bar "Next:" sentence (<see cref="CuLaneProgress.NextStep"/>). Display only.</summary>
+    public string CuLaneNextStep => CuLaneProgress.From(CuConfigured, Computers).NextStep;
+
+    /// <summary>The rows the banner's "Select them" selects. Selection only — never a reboot.</summary>
+    public IReadOnlyList<Computer> RebootNeededRows() => RebootVerifyMenu.RebootNeeded(Computers);
+
     public string CuTargetSummary =>
         $"Install CU / Verify: {Server2016Targets().Count} {(SelectedComputers.Count > 0 ? "selected" : "in tab")}";
 
@@ -3907,7 +3969,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     /// <summary>Stage this month's CU on the given flagged 2016 boxes (decision dialog "Stage CU first"). Same
     /// per-host stage as the panel button, scoped to a specific set.</summary>
     public Task StageLcuForAsync(IReadOnlyList<Computer> boxes) =>
-        RunPatchSweepAsync(boxes, (c, ct) => StageLcuRowAsync(c, null, ct), "Stage", CurrentInstallThrottle());
+        RunPatchSweepAsync(boxes, (c, ct) => StageLcuRowAsync(c, null, ct), "Install CU", CurrentInstallThrottle());
 
     /// <summary>Install only the NON-cumulative updates on the given flagged 2016 boxes via WUA (decision dialog
     /// "Install minor updates only"). <see cref="InstallRowAsync"/> excludes the OS CU per row, so the broken
@@ -3934,6 +3996,61 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         {
             return;
         }
+
+        // Visible feedback for the seconds this build read takes before the CU dialog appears (it reads over DCOM).
+        CuPrecheckCount = flaggedBoxes.Count(b => !b.LcuVerifiedThisSession);
+        try
+        {
+            await ResolveAlreadyCurrentCoreAsync(flaggedBoxes, token);
+        }
+        finally
+        {
+            CuPrecheckCount = 0;
+        }
+    }
+
+    private int _cuPrecheckCount;
+
+    /// <summary>CU lane machines whose build is being read before the Install CU decision dialog; 0 when idle.</summary>
+    public int CuPrecheckCount
+    {
+        get => _cuPrecheckCount;
+        private set
+        {
+            if (_cuPrecheckCount == value) return;
+            _cuPrecheckCount = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsCuPrecheckRunning));
+            OnPropertyChanged(nameof(CuPrecheckText));
+        }
+    }
+
+    public bool IsCuPrecheckRunning => _cuPrecheckCount > 0;
+
+    public string CuPrecheckText => _cuPrecheckCount == 1
+        ? "Checking the build on 1 CU lane machine before the Server 2016 CU dialog opens…"
+        : $"Checking the build on {_cuPrecheckCount} CU lane machines before the Server 2016 CU dialog opens…";
+
+    private bool _installDecisionActive;
+
+    /// <summary>One Install decision (build check + CU dialog) at a time per tab: an extra Install click while one
+    /// is being prepared is ignored, so repeated clicks during the build read can't open duplicate dialogs.</summary>
+    public bool TryBeginInstallDecision()
+    {
+        if (_installDecisionActive)
+        {
+            _activity.Info(null, "Install is still preparing the Server 2016 CU dialog — the extra click was ignored.");
+            return false;
+        }
+
+        _installDecisionActive = true;
+        return true;
+    }
+
+    public void EndInstallDecision() => _installDecisionActive = false;
+
+    private async Task ResolveAlreadyCurrentCoreAsync(IReadOnlyList<Computer> flaggedBoxes, CancellationToken token)
+    {
 
         int targetUbr = _shared.Load().MonthlyCu?.TargetUbr ?? 0;
         var outcomes = new ConcurrentDictionary<string, LcuVerifyOutcome>(StringComparer.OrdinalIgnoreCase);
@@ -4163,7 +4280,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         // Already staged this session (staged + reboot-pending) — skip; the operator runs the Reboot Wave.
         if (StagePreconditions.IsAlreadyStaged(computer.RebootRequired == true, computer.StagedThisSession))
         {
-            computer.UpdateMessage = "Already staged — run Reboot Wave";
+            computer.UpdateMessage = "CU already installed — reboot needed (Reboot & verify)";
             return;
         }
 
@@ -4172,7 +4289,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         if (scheduleAt is not null)
         {
             computer.UpdatePhase = PatchPhase.Idle.ToString();
-            computer.UpdateMessage = "Server 2016 uses Stage + Reboot Wave — scheduled install isn't available here.";
+            computer.UpdateMessage = "Server 2016 CU lane uses Install CU + Reboot & verify — scheduled install isn't available here.";
             return;
         }
 
@@ -4227,17 +4344,17 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             switch (final.Phase)
             {
                 case PatchPhase.PendingReboot:
-                    _activity.Info(computer.Name, $"Staged {target.Kb} — reboot-ready (run the Reboot Wave to commit).");
+                    _activity.Info(computer.Name, $"Installed {target.Kb} — reboot needed (use Reboot & verify to finish).");
                     break;
                 case PatchPhase.Deferred:
                     // A servicing-busy refusal — NOT a stage. Say "couldn't stage, reboot first", never "Staged …".
-                    _activity.Warn(computer.Name, $"Couldn't stage {target.Kb} — a reboot is already pending. Reboot to clear the pending state first, then re-stage.");
+                    _activity.Warn(computer.Name, $"Couldn't install {target.Kb} — a reboot is already pending. Reboot to clear the pending state first, then run Install CU again.");
                     break;
                 case PatchPhase.Done:
                     _activity.Info(computer.Name, $"{computer.Name} is already current for {target.Kb}.");
                     break;
                 case PatchPhase.Error:
-                    _activity.Error(computer.Name, $"Stage {target.Kb} failed — {final.Message}");
+                    _activity.Error(computer.Name, $"Install CU {target.Kb} failed — {final.Message}");
                     break;
             }
         }
@@ -4252,9 +4369,9 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         catch (Exception ex)
         {
             computer.UpdateError = ex.Message;
-            computer.UpdateMessage = "Stage failed";
+            computer.UpdateMessage = "Install CU failed";
             computer.UpdatePhase = PatchPhase.Error.ToString();
-            _activity.Error(computer.Name, $"Stage failed — {ex.Message}");
+            _activity.Error(computer.Name, $"Install CU failed — {ex.Message}");
         }
         finally
         {
@@ -4487,12 +4604,12 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         computer.IsPatching = true;
         computer.UpdateError = null;
         computer.UpdatePhase = PatchPhase.Rebooting.ToString();
-        computer.UpdateMessage = "Starting reboot wave…";
+        computer.UpdateMessage = "Starting Reboot & verify…";
         // Narrate the reboot in ITS OWN column too. The monitor (the column's usual writer) is paused
         // while a sweep runs (IsBusy), so without these writes the column stays blank for the whole
         // wave — the operator flew blind through a reboot. Same strings as the activity/update
         // narration; no second vocabulary.
-        computer.RebootMessage = "Starting reboot wave…";
+        computer.RebootMessage = "Starting Reboot & verify…";
 
         var progress = new Progress<HostPatchStatus>(s =>
         {
@@ -4561,7 +4678,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
                 // log it as a warning. ApplyStatus above already applied the Unverified phase/message to the
                 // update columns.
                 computer.RebootMessage = final.Message;
-                _activity.Warn(computer.Name, $"Reboot wave — {final.Message}");
+                _activity.Warn(computer.Name, $"Reboot & verify — {final.Message}");
             }
             else if (final.Phase == PatchPhase.NothingToCommit)
             {
@@ -4587,7 +4704,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
                 // current-state notice (not transient-clearable; it stands until a later reboot/monitor
                 // transition overwrites it).
                 computer.RebootMessage = final.Message;
-                _activity.Error(computer.Name, $"Reboot wave — {final.Message}");
+                _activity.Error(computer.Name, $"Reboot & verify — {final.Message}");
             }
         }
         catch (OperationCanceledException)
@@ -4603,10 +4720,10 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         catch (Exception ex)
         {
             computer.UpdateError = ex.Message;
-            computer.UpdateMessage = "Reboot wave failed";
+            computer.UpdateMessage = "Reboot & verify failed";
             computer.UpdatePhase = PatchPhase.Error.ToString();
             computer.RebootMessage = $"Reboot failed — {ex.Message}";
-            _activity.Error(computer.Name, $"Reboot wave failed — {ex.Message}");
+            _activity.Error(computer.Name, $"Reboot & verify failed — {ex.Message}");
         }
         finally
         {
@@ -5006,7 +5123,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
                         : "an unexpected build";
                     string message = wasStaged
                         ? $"Rolled back — at {at}, expected .{targetUbr}"
-                        : $"Not patched — at {at}, expected .{targetUbr} · run Stage first";
+                        : $"Not patched — at {at}, expected .{targetUbr} · run Install CU first";
                     computer.UpdatePhase = PatchPhase.Error.ToString();
                     computer.UpdateError = message;
                     computer.UpdateMessage = message;

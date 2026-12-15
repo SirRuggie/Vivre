@@ -261,7 +261,7 @@ namespace Vivre.UpdateAgent
                 }
 
                 progress.Write("PendingReboot",
-                    "Staged — reboot-ready. Run a Reboot Wave to commit the update.",
+                    "Installed — reboot needed. Use Reboot & verify to finish the update.",
                     100, 1, 1, 0, true);
                 return false; // staging never auto-reboots; the operator's Reboot Wave commits it
             }

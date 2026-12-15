@@ -6,6 +6,24 @@ it ships, then gets a dated heading.
 
 ## Unreleased
 
+## 1.21.1 — 2026-12-15
+
+### Fixed
+
+- Clicking Install more than once while Vivre prepared the Server 2016 CU dialog opened several dialogs. A "Checking the build on N CU lane machines…" bar now shows during the few seconds of build checks, and extra Install clicks are ignored (logged in Activity), so only one dialog opens.
+
+- **Scans that hit 0x80072EE2 now retry instead of failing at once.** Over WinRM, a Windows Update search timeout reached Vivre as an exception, which skipped the silent retry and showed "Scan failed — Exception from HRESULT: 0x80072EE2". It now shows "Couldn't reach Windows Update — retrying (n/3)…" and, if every try fails, the "Can't reach WU" result the Help guide describes.
+
+## 1.21.0 — 2026-12-15
+
+### Changed
+
+- **Server 2016 CU lane uses one name for each step.** "Reboot Wave" is now **Reboot & verify** everywhere, matching the right-click menu (same action, no behaviour change). After Install CU, rows say **"CU installed — reboot needed"** instead of "STAGED — needs Reboot Wave", and cleanup says "ready to install CU" instead of "ready to Stage". "Stage" now refers only to Stage software. The Settings label and row text that said "reboot wave" now say Reboot & verify too.
+- **"Reboot needed" banner in every Patching view.** When any machine needs a reboot (the same machines that offer right-click Reboot & verify), a banner above the grid shows the count and how many are CU lane. The install completion message now says "N need a reboot — use Reboot & verify". **Select them** selects exactly those machines; **Reboot & verify…** in the banner uses the existing confirm. Nothing reboots without that click and confirm.
+- **Server 2016 bar step tracker.** The bar now shows CU set · CU lane machines · Scanned · Reboot needed · Verified for this tab, plus one "Next:" sentence naming the next action. Display only; Install CU keeps its own scan and package checks.
+- Help ▸ "Patch a Windows Server 2016 box" is now seven numbered steps that match the 2016 bar (Set CU → Check Vitals → Mark CU lane → Scan → Install CU → Reboot & verify → Check Verified), with Clean up moved to an optional before-patching note.
+- Disabled **Reboot & verify** buttons now show "Select machines first" beside them instead of only in the tooltip.
+
 ### Added
 
 - **Max simultaneous CU file transfers** in Settings beside install concurrency: default 2, range 1–200, saved per user and shared across tabs. Changes adjust waiting file work without interrupting active transfers; remote installation concurrency stays separate.

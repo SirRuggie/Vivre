@@ -279,7 +279,7 @@ public sealed class PatchService : IPatchService
         try
         {
             using HostOperationCoordinator.HostOperationClaim claim =
-                _operations.TryBeginOperation(host, "Reboot wave");
+                _operations.TryBeginOperation(host, "Reboot & verify");
             if (!claim.Acquired)
             {
                 HostPatchStatus blocked = HostPatchStatus.Failed(claim.RefusalMessage!);
@@ -319,7 +319,7 @@ public sealed class PatchService : IPatchService
         try
         {
             using HostOperationCoordinator.HostOperationClaim claim =
-                _operations.TryBeginOperation(host, "Reboot wave");
+                _operations.TryBeginOperation(host, "Reboot & verify");
             if (!claim.Acquired)
             {
                 HostPatchStatus blocked = HostPatchStatus.Failed(claim.RefusalMessage!);

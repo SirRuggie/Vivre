@@ -36,10 +36,10 @@ public static class Lcu2016RowState
     public static StageRowOutcome MapStageTerminal(PatchPhase phase, string kb, string statusMessage) => phase switch
     {
         // A real stage: the CU was added and the box now needs a reboot to commit it.
-        PatchPhase.PendingReboot => new(Staged: true, RebootRequired: true, "PendingReboot", $"Staged {kb} · run Reboot Wave to commit"),
+        PatchPhase.PendingReboot => new(Staged: true, RebootRequired: true, "PendingReboot", $"{kb} installed · reboot needed — use Reboot & verify to finish"),
         // A servicing-busy refusal: nothing was staged. Reboot-pending (so amber), but explicitly NOT staged
         // and NOT the Reboot-Wave message — the operator must reboot to clear the pending state, then re-stage.
-        PatchPhase.Deferred => new(Staged: false, RebootRequired: true, "Deferred", "Couldn't stage — reboot to clear the pending state first"),
+        PatchPhase.Deferred => new(Staged: false, RebootRequired: true, "Deferred", "Couldn't install CU — reboot to clear the pending state first"),
         // Already at the target UBR — nothing to do.
         PatchPhase.Done => new(Staged: false, RebootRequired: false, "Done", $"Already current ({kb})"),
         // Error and anything else: surface the agent's message as a failure.
@@ -54,8 +54,8 @@ public static class Lcu2016RowState
     /// </summary>
     public static (string Phase, string Message) MapCleanupTerminal(PatchPhase phase, string statusMessage) => phase switch
     {
-        PatchPhase.Done => ("Cleaned", "Cleaned — ready to Stage"),
-        PatchPhase.PendingReboot => ("Cleaned", "Cleaned — reboot-pending (reboot before Stage)"),
+        PatchPhase.Done => ("Cleaned", "Cleaned — ready to install CU"),
+        PatchPhase.PendingReboot => ("Cleaned", "Cleaned — reboot-pending (reboot before installing the CU)"),
         PatchPhase.Deferred => ("Deferred", "Couldn't clean up — reboot to clear the pending state first"),
         _ => ("Error", statusMessage),
     };

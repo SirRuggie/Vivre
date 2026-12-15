@@ -213,8 +213,8 @@ public partial class ScriptRunnerViewModel : ObservableObject, IDisposable
                     machineOutput = mayStillBeRunning
                         ? "Connection was lost while the script may still be running. Verify host work and recovery before starting conflicting work."
                         : ex is KerberosWrongPrincipalException
-                        ? "WinRM is broken on this box (Kerberos/SPN), so scripts can't run here remotely — RDP into the box to run them. (For installed software, use Software ▸ Check software…; for a reboot, use the Reboot Wave.)"
-                        : "WinRM is broken on this box (Kerberos/SPN), so scripts can't run here remotely — RDP into the box to run them. (For a reboot, use the Reboot Wave.)";
+                        ? "WinRM is broken on this box (Kerberos/SPN), so scripts can't run here remotely — RDP into the box to run them. (For installed software, use Software ▸ Check software…; for a reboot, use Reboot & verify.)"
+                        : "WinRM is broken on this box (Kerberos/SPN), so scripts can't run here remotely — RDP into the box to run them. (For a reboot, use Reboot & verify.)";
                     _activity.Warn(target.Name, mayStillBeRunning
                         ? "Script connection lost mid-run — host state is uncertain; verify before conflicting work."
                         : "Script skipped — WinRM unavailable (RDP to run scripts on this box).");

@@ -1161,13 +1161,60 @@ public partial class WorkspaceView : UserControl
             // The Reboot Wave button is physically un-clickable until the operator has explicitly
             // selected at least one machine — a production reboot must never be one stray click away.
             // (The command also acts only on the selection; this is the enable gate.)
-            RebootWaveButton.IsEnabled = vm.SelectedComputers.Count > 0;
+            bool anySelected = vm.SelectedComputers.Count > 0;
+            RebootWaveButton.IsEnabled = anySelected;
+            BannerRebootVerifyButton.IsEnabled = anySelected;
+            // Visible reason beside each disabled Reboot & verify button (not only in the tooltip).
+            Visibility hint = anySelected ? Visibility.Collapsed : Visibility.Visible;
+            RebootSelectHint.Visibility = hint;
+            BannerSelectHint.Visibility = hint;
 
             // Drive the Windows Update side panel from the primary (focused) machine row.
             if (grid.SelectedItem is Computer focused)
             {
                 vm.FocusedComputer = focused;
             }
+        }
+    }
+
+    /// <summary>"Reboot needed" banner — Select them: selects exactly the rows that need a reboot (the rows that
+    /// offer the right-click Reboot &amp; verify item) in the Windows Update grid. Selection only: it never starts a reboot. If the active chip hides
+    /// any of them, the filter returns to All first so every target can be selected and seen.</summary>
+    private void OnSelectRebootNeeded(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm || !vm.IsUpdateMode)
+        {
+            return;
+        }
+
+        IReadOnlyList<Computer> targets = vm.RebootNeededRows();
+        if (targets.Count == 0)
+        {
+            return;
+        }
+
+        DataGrid grid = UpdateGrid;
+        if (vm.ActiveFilter != RowFilter.All && targets.Any(t => !grid.Items.Contains(t)))
+        {
+            vm.ActiveFilter = RowFilter.All;
+        }
+
+        grid.Focus();
+        grid.UnselectAll();
+        Computer? first = null;
+        foreach (Computer target in targets)
+        {
+            // A row the free-text filter still hides is not in Items; it stays unselected (and visibly so).
+            if (grid.Items.Contains(target))
+            {
+                grid.SelectedItems.Add(target);
+                first ??= target;
+            }
+        }
+
+        if (first is not null)
+        {
+            grid.ScrollIntoView(first);
         }
     }
 
