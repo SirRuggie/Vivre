@@ -9,6 +9,8 @@ it ships, then gets a dated heading.
 ### Changed
 
 - **Server 2016 CU lane uses one name for each step.** "Reboot Wave" is now **Reboot & verify** everywhere, matching the right-click menu (same action, no behaviour change). After Install CU, rows say **"CU installed — reboot needed"** instead of "STAGED — needs Reboot Wave", and cleanup says "ready to install CU" instead of "ready to Stage". "Stage" now refers only to Stage software.
+- **"Reboot needed" banner in every Patching view.** When Server 2016 machines have the CU installed and need a reboot, a banner above the grid shows the count. **Select them** selects exactly those machines; **Reboot & verify…** in the banner uses the existing confirm. Nothing reboots without that click and confirm.
+- Disabled **Reboot & verify** buttons now show "Select machines first" beside them instead of only in the tooltip.
 
 ### Added
 

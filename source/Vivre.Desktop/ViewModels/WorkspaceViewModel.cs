@@ -1178,6 +1178,10 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             case nameof(Computer.OsBuild):
                 MarkFleetDirty();
                 break;
+            // Install CU sets / a verified commit clears this flag; it feeds the "reboot needed" banner count.
+            case nameof(Computer.StagedThisSession):
+                MarkFleetDirty();
+                break;
             // The operator marked/unmarked a SINGLE box for staged patching — a rare one-off action, not a
             // sweep storm — so raise immediately (the Staged column should appear/disappear at once).
             case nameof(Computer.RequiresStagedPatching):
@@ -1271,6 +1275,9 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         OnPropertyChanged(nameof(HasServer2016));
         OnPropertyChanged(nameof(HasStagedServer2016));
         OnPropertyChanged(nameof(CuTargetSummary));
+        OnPropertyChanged(nameof(CuRebootNeededCount));
+        OnPropertyChanged(nameof(HasCuRebootNeeded));
+        OnPropertyChanged(nameof(CuRebootNeededText));
         // The 2016 chip just vanished — never leave its (now-invisible) filter active hiding every row.
         if (!HasServer2016 && ActiveFilter == RowFilter.Server2016) { ActiveFilter = RowFilter.All; }
         RaiseFleetChanged();
@@ -3873,6 +3880,20 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     /// — see <see cref="Clean2016Targets"/>.)</summary>
     private IReadOnlyList<Computer> Server2016Targets() =>
         StagePreconditions.SelectTargets(SelectedComputers, Computers);
+
+    /// <summary>CU lane rows that have the CU installed this session and need a reboot to finish
+    /// (<see cref="StagePreconditions.IsAwaitingCuReboot"/>). Drives the Patching banner shown in every filter,
+    /// so the next step is visible without the Server 2016 chip.</summary>
+    public int CuRebootNeededCount => Computers.Count(StagePreconditions.IsAwaitingCuReboot);
+
+    public bool HasCuRebootNeeded => CuRebootNeededCount > 0;
+
+    public string CuRebootNeededText => CuRebootNeededCount == 1
+        ? "1 Server 2016 machine has the CU installed and needs a reboot to finish."
+        : $"{CuRebootNeededCount} Server 2016 machines have the CU installed and need a reboot to finish.";
+
+    /// <summary>The rows the banner's "Select them" selects. Selection only — never a reboot.</summary>
+    public IReadOnlyList<Computer> CuRebootNeededRows() => StagePreconditions.AwaitingCuReboot(Computers);
 
     public string CuTargetSummary =>
         $"Install CU / Verify: {Server2016Targets().Count} {(SelectedComputers.Count > 0 ? "selected" : "in tab")}";

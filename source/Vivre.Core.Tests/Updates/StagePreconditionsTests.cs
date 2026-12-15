@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Vivre.Core.Models;
 using Vivre.Core.Updates;
 using Xunit;
@@ -238,5 +239,61 @@ public class StagePreconditions_StageTarget_Tests
     public void HasAnyStageTarget_false_for_empty()
     {
         Assert.False(StagePreconditions.HasAnyStageTarget([]));
+    }
+}
+
+/// <summary>
+/// Tests for <see cref="StagePreconditions.IsAwaitingCuReboot"/> — the "reboot needed" banner count. It must match
+/// the grid's amber "CU installed — reboot needed" tag: 2016 AND installed this session AND RebootPending.
+/// </summary>
+public class StagePreconditions_IsAwaitingCuReboot_Tests
+{
+    private static Computer Row(string name, int? osBuild, bool stagedThisSession, string phase, bool? rebootRequired) =>
+        new(name) { OsBuild = osBuild, StagedThisSession = stagedThisSession, UpdatePhase = phase, RebootRequired = rebootRequired };
+
+    [Fact]
+    public void Installed_2016_row_waiting_for_reboot_is_counted()
+    {
+        Assert.True(StagePreconditions.IsAwaitingCuReboot(Row("A", 14393, true, "PendingReboot", true)));
+    }
+
+    [Fact]
+    public void Reboot_pending_2016_row_not_installed_this_session_is_not_counted()
+    {
+        // Reboot pending for an unrelated reason: not a CU lane install, so no banner.
+        Assert.False(StagePreconditions.IsAwaitingCuReboot(Row("B", 14393, false, "PendingReboot", true)));
+    }
+
+    [Fact]
+    public void Non_2016_reboot_pending_row_is_not_counted()
+    {
+        Assert.False(StagePreconditions.IsAwaitingCuReboot(Row("C", 17763, true, "PendingReboot", true)));
+    }
+
+    [Fact]
+    public void Committed_row_is_not_counted()
+    {
+        // After a verified commit the row is Done; the banner must clear.
+        Assert.False(StagePreconditions.IsAwaitingCuReboot(Row("D", 14393, true, "Done", false)));
+    }
+
+    [Fact]
+    public void Unread_build_is_not_counted()
+    {
+        Assert.False(StagePreconditions.IsAwaitingCuReboot(Row("E", null, true, "PendingReboot", true)));
+    }
+
+    [Fact]
+    public void AwaitingCuReboot_returns_only_matching_rows_in_list_order()
+    {
+        var rows = new List<Computer>
+        {
+            Row("A", 14393, true, "PendingReboot", true),
+            Row("B", 14393, false, "PendingReboot", true),
+            Row("C", 14393, true, "PendingReboot", true),
+            Row("D", 20348, true, "PendingReboot", true),
+        };
+
+        Assert.Equal(["A", "C"], StagePreconditions.AwaitingCuReboot(rows).Select(c => c.Name));
     }
 }

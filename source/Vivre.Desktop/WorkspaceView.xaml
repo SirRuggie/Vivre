@@ -590,6 +590,11 @@
                                    IsEnabled="False"
                                    Click="OnRebootAndVerify"
                                    ToolTip="Select the 2016 box(es) you want to reboot, then click. Reboots the selected boxes so the installed CU takes effect, then confirms the build. Asks you to confirm first — run overnight. Disabled until boxes are selected." />
+                        <!-- Visible reason for the disabled Reboot & verify button; toggled with its IsEnabled
+                             in OnGridSelectionChanged (default Visible: nothing is selected at load). -->
+                        <TextBlock x:Name="RebootSelectHint" Text="Select machines first"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         <ui:Button Content="Verify"
                                    Icon="{ui:SymbolIcon CheckmarkCircle24}"
                                    IsEnabled="{Binding HasServer2016, Mode=OneWay}"
@@ -603,11 +608,13 @@
             </Border>
         </Grid><!-- end outer filter bar Grid -->
 
-        <!-- P: amber "Checking vitals" banner — Row 1 (the now-empty layout band between filter and grids).
+        <!-- Row 1 band between filter and grids: a StackPanel of slim banners, each Collapsed at idle, so
+             the outer Grid.Row indexes stay unchanged. -->
+        <StackPanel Grid.Row="1">
+        <!-- P: amber "Checking vitals" banner.
              WinUI InfoBar style: takes its own slim height while visible, collapses when done.
              Bound to IsVitalsSweepRunning; grid stays fully interactive while it shows. -->
-        <Border Grid.Row="1"
-                Margin="12,0,12,4"
+        <Border Margin="12,0,12,4"
                 Padding="10,6"
                 CornerRadius="4"
                 Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
@@ -637,6 +644,49 @@
                 </TextBlock>
             </StackPanel>
         </Border>
+
+        <!-- "Reboot needed" banner: CU lane rows that have the CU installed this session and need a reboot.
+             Shown in every Patching filter so the next step is visible without the Server 2016 chip.
+             "Select them" only selects rows; the reboot still needs the Reboot & verify click + confirm
+             (same OnRebootAndVerify handler as the 2016 bar and the right-click menu). Collapsed at idle. -->
+        <Border Margin="12,0,12,4"
+                Padding="10,6"
+                CornerRadius="4"
+                Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                BorderBrush="{DynamicResource SystemFillColorCautionBrush}"
+                BorderThickness="1">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding HasCuRebootNeeded}" Value="True" />
+                                <Condition Binding="{Binding IsUpdateMode}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <WrapPanel Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="ArrowClockwise24" Margin="0,0,8,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                <TextBlock VerticalAlignment="Center" FontSize="12" Margin="0,0,12,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           Text="{Binding CuRebootNeededText, Mode=OneWay}" />
+                <ui:Button Content="Select them" Margin="0,0,4,0" Click="OnSelectCuRebootNeeded"
+                           ToolTip="Selects only the machines that show &quot;CU installed — reboot needed&quot;. Nothing reboots until you click Reboot &amp; verify and confirm." />
+                <ui:Button x:Name="BannerRebootVerifyButton" Content="Reboot &amp; verify…"
+                           Icon="{ui:SymbolIcon ArrowClockwise24}" Margin="0,0,8,0"
+                           IsEnabled="False" Click="OnRebootAndVerify"
+                           ToolTip="Reboots the selected machines so the installed CU takes effect, then confirms the build. Asks you to confirm first. Disabled until machines are selected." />
+                <TextBlock x:Name="BannerSelectHint" Text="Select machines first"
+                           VerticalAlignment="Center" FontSize="11"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </WrapPanel>
+        </Border>
+        </StackPanel>
 
         <!-- Machines grid + update grid + the M13/M29 empty-state overlay are all siblings in root
              row 2 (deliberately NOT wrapped in an intermediate Grid: wrapping made the DataGrid report

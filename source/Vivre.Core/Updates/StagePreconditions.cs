@@ -40,4 +40,15 @@ public static class StagePreconditions
     /// no-op, so the View shows the "mark a box for staged patching first" guidance instead of touching
     /// anything.</summary>
     public static bool HasAnyStageTarget(IEnumerable<Computer> boxes) => boxes.Any(IsStageTarget);
+
+    /// <summary>A CU lane row whose CU was installed this session and now needs a reboot to finish: the same
+    /// three conditions as the grid's amber "CU installed — reboot needed" tag (2016, installed this session,
+    /// RebootPending). Drives the Patching banner's count and its "Select them" action — selection only;
+    /// the reboot itself still needs the operator's Reboot &amp; verify click and confirm.</summary>
+    public static bool IsAwaitingCuReboot(Computer c) =>
+        LcuRouting.Is2016(c.OsBuild) && c.StagedThisSession && c.PatchState == PatchState.RebootPending;
+
+    /// <summary>The rows <see cref="IsAwaitingCuReboot"/> matches, in list order.</summary>
+    public static IReadOnlyList<Computer> AwaitingCuReboot(IEnumerable<Computer> all) =>
+        all.Where(IsAwaitingCuReboot).ToList();
 }
