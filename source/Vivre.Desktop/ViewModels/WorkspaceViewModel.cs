@@ -4549,12 +4549,12 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         computer.IsPatching = true;
         computer.UpdateError = null;
         computer.UpdatePhase = PatchPhase.Rebooting.ToString();
-        computer.UpdateMessage = "Starting reboot wave…";
+        computer.UpdateMessage = "Starting Reboot & verify…";
         // Narrate the reboot in ITS OWN column too. The monitor (the column's usual writer) is paused
         // while a sweep runs (IsBusy), so without these writes the column stays blank for the whole
         // wave — the operator flew blind through a reboot. Same strings as the activity/update
         // narration; no second vocabulary.
-        computer.RebootMessage = "Starting reboot wave…";
+        computer.RebootMessage = "Starting Reboot & verify…";
 
         var progress = new Progress<HostPatchStatus>(s =>
         {
@@ -4623,7 +4623,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
                 // log it as a warning. ApplyStatus above already applied the Unverified phase/message to the
                 // update columns.
                 computer.RebootMessage = final.Message;
-                _activity.Warn(computer.Name, $"Reboot wave — {final.Message}");
+                _activity.Warn(computer.Name, $"Reboot & verify — {final.Message}");
             }
             else if (final.Phase == PatchPhase.NothingToCommit)
             {
@@ -4649,7 +4649,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
                 // current-state notice (not transient-clearable; it stands until a later reboot/monitor
                 // transition overwrites it).
                 computer.RebootMessage = final.Message;
-                _activity.Error(computer.Name, $"Reboot wave — {final.Message}");
+                _activity.Error(computer.Name, $"Reboot & verify — {final.Message}");
             }
         }
         catch (OperationCanceledException)
@@ -4665,10 +4665,10 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         catch (Exception ex)
         {
             computer.UpdateError = ex.Message;
-            computer.UpdateMessage = "Reboot wave failed";
+            computer.UpdateMessage = "Reboot & verify failed";
             computer.UpdatePhase = PatchPhase.Error.ToString();
             computer.RebootMessage = $"Reboot failed — {ex.Message}";
-            _activity.Error(computer.Name, $"Reboot wave failed — {ex.Message}");
+            _activity.Error(computer.Name, $"Reboot & verify failed — {ex.Message}");
         }
         finally
         {

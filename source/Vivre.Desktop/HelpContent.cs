@@ -320,7 +320,7 @@ public static class HelpContent
             Lines =
             [
                 "Monitor is ON by default — Vivre starts watching online/offline the moment a list loads, re-checking every machine on a timer.",
-                "It keeps watching even while a long operation (a reboot wave, an install) runs — only the rows that operation is actually working on are left alone, so every other machine's online dot and reboot state stay live throughout.",
+                "It keeps watching even while a long operation (a Reboot & verify, an install) runs — only the rows that operation is actually working on are left alone, so every other machine's online dot and reboot state stay live throughout.",
                 "Turn the Monitor toggle off for a frozen snapshot and back on to resume. Stop also pauses monitoring and cancels running operations.",
             ],
         },
@@ -632,7 +632,7 @@ public static class HelpContent
                 "2. Right-click ▸ Reboot & verify…",
                 "3. Review the selected-machine count and restart consequences, then click Reboot & verify. The approved target set stays fixed even if the selection changes while confirmation is open.",
                 "Reboot & verify… appears only in Patching, on rows that are reboot-pending — and on a red failed-install row whose reboot is still pending, so a failed patch that needs its reboot can always be rebooted. If you don't see it, the box has nothing pending.",
-                "Before rebooting, Vivre makes sure each box is safe to restart. If Windows is still installing updates (servicing is active), it WAITS — re-checking on a short interval — and reboots the moment servicing finishes, so it never reboots into a long \"Stopping\" hang. If servicing hasn't finished within the max wait (default 20 minutes; change it in Settings ▸ \"Reboot wave — max wait for in-progress servicing\"), Vivre stops WITHOUT rebooting: it does NOT force a reboot through active servicing. The row then reads \"servicing still running … — not rebooted; use Force reboot to override,\" so the decision stays yours.",
+                "Before rebooting, Vivre makes sure each box is safe to restart. If Windows is still installing updates (servicing is active), it WAITS — re-checking on a short interval — and reboots the moment servicing finishes, so it never reboots into a long \"Stopping\" hang. If servicing hasn't finished within the max wait (default 20 minutes; change it in Settings ▸ \"Reboot & verify — max wait for in-progress servicing\"), Vivre stops WITHOUT rebooting: it does NOT force a reboot through active servicing. The row then reads \"servicing still running … — not rebooted; use Force reboot to override,\" so the decision stays yours.",
                 "If a box has nothing staged or pending to commit (no reboot is queued for it), Vivre stops calmly and the row shows a neutral \"Nothing to commit\" — that's informational (grey), not an error: there was simply nothing to reboot for.",
                 "Machines with nobody logged on reboot gracefully — forced after 8 minutes (20 for Server 2016 CU lane boxes). If anyone is logged on, including a disconnected session, the reboot call Vivre sends is refused, so Vivre forces it immediately — unsaved work is lost.",
                 "If your OWN machine is in the selection, the confirm names it and warns that rebooting it terminates Vivre and abandons the rest of the wave against the other machines. It's a warning only — nothing is blocked, and the same machines still reboot.",

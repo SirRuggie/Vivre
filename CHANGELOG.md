@@ -8,7 +8,7 @@ it ships, then gets a dated heading.
 
 ### Changed
 
-- **Server 2016 CU lane uses one name for each step.** "Reboot Wave" is now **Reboot & verify** everywhere, matching the right-click menu (same action, no behaviour change). After Install CU, rows say **"CU installed — reboot needed"** instead of "STAGED — needs Reboot Wave", and cleanup says "ready to install CU" instead of "ready to Stage". "Stage" now refers only to Stage software.
+- **Server 2016 CU lane uses one name for each step.** "Reboot Wave" is now **Reboot & verify** everywhere, matching the right-click menu (same action, no behaviour change). After Install CU, rows say **"CU installed — reboot needed"** instead of "STAGED — needs Reboot Wave", and cleanup says "ready to install CU" instead of "ready to Stage". "Stage" now refers only to Stage software. The Settings label and row text that said "reboot wave" now say Reboot & verify too.
 - **"Reboot needed" banner in every Patching view.** When Server 2016 machines have the CU installed and need a reboot, a banner above the grid shows the count. **Select them** selects exactly those machines; **Reboot & verify…** in the banner uses the existing confirm. Nothing reboots without that click and confirm.
 - **Server 2016 bar step tracker.** The bar now shows CU set · CU lane machines · Scanned · Reboot needed · Verified for this tab, plus one "Next:" sentence naming the next action. Display only; Install CU keeps its own scan and package checks.
 - Help ▸ "Patch a Windows Server 2016 box" is now seven numbered steps that match the 2016 bar (Set CU → Check Vitals → Mark CU lane → Scan → Install CU → Reboot & verify → Check Verified), with Clean up moved to an optional before-patching note.
