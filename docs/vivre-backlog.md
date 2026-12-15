@@ -4,7 +4,9 @@ Reconciled **2026-10-20** against release **1.20.0**, source baseline `5c56ea3`,
 
 The [UI/UX checklist](vivre-ui-ux-backlog.md) holds individual U decisions. The [release ledger](cu-transfer-load-validation.md) identifies the current released source and packaging limits. The previous tracker is preserved verbatim in the [dated snapshot](vivre-backlog-snapshot-2026-10-20.md); frozen findings and historical test results remain unchanged.
 
-**Current release 1.21.0 (2026-12-15):** clearer Server 2016 CU lane and reboot steps — one name per step (Reboot & verify), a reboot-needed banner in every Patching view, a 2016 bar step tracker and numbered Help steps — plus the CU file-transfer setting below. Built and tested on Linux only; the Windows render check of the banner and 2016 bar is pending.
+**Current release 1.21.1 (2026-12-15):** fixes duplicate Server 2016 CU dialogs from repeated Install clicks (one decision per tab, visible build-check bar).
+
+**Release 1.21.0 (2026-12-15):** clearer Server 2016 CU lane and reboot steps — one name per step (Reboot & verify), a reboot-needed banner in every Patching view, a 2016 bar step tracker and numbered Help steps — plus the CU file-transfer setting below. Built and tested on Linux only; the Windows render check of the banner and 2016 bar is pending.
 
 **Release 1.20.2:** a shared CU file-I/O queue reduces simultaneous controller traffic during mixed installs; the host/RDP incident remains unproven in production. See [acceptance and review](cu-transfer-load-validation.md). U-58/U-59 remain included from 1.20.1; deferred decisions are unchanged.
 
