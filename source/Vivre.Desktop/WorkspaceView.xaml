@@ -565,11 +565,16 @@
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                    Text="{Binding LcuPackagesFolder, Mode=OneWay, StringFormat='Drop the .msu in {0}'}" />
                     </WrapPanel>
-                    <!-- Workflow caption + the four actions -->
+                    <!-- Step tracker (display only): where the CU lane machines are, and the one next action.
+                         TextBlock.Text bindings, explicit OneWay (never a Run.Text — see panel spec). -->
+                    <TextBlock FontSize="12" Margin="0,0,0,2" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               Text="{Binding CuLaneSummary, Mode=OneWay}" />
+                    <TextBlock FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6" TextWrapping="Wrap"
+                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                               Text="{Binding CuLaneNextStep, Mode=OneWay}" />
+                    <!-- The four actions -->
                     <WrapPanel Orientation="Horizontal">
-                        <TextBlock VerticalAlignment="Center" FontSize="11" Margin="0,0,12,0"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Text="Clean up → Install CU → Reboot &amp; verify. Verify re-checks the build any time." />
                         <ui:Button Content="Clean up"
                                    Icon="{ui:SymbolIcon Broom24}"
                                    Margin="0,0,4,0"

@@ -521,6 +521,13 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         StopPendingFilterRefresh();
         _appliedFilterText = FilterText?.Trim() ?? string.Empty;
         RefreshFilter(reconfigureLiveProperties: true);
+
+        // Opening the 2016 bar re-reads the shared CU settings once, so its header and step tracker reflect a
+        // Settings change made since the tab opened (no per-recompute disk read).
+        if (value == RowFilter.Server2016)
+        {
+            RefreshCuSettingsSnapshot();
+        }
     }
 
     private DispatcherTimer CreateFilterDebounceTimer()
@@ -1182,11 +1189,17 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             case nameof(Computer.StagedThisSession):
                 MarkFleetDirty();
                 break;
+            // A scan result feeds the 2016 bar's "Scanned N of M" step; storms during a scan sweep, so coalesce.
+            case nameof(Computer.LastScannedApplicable):
+                MarkFleetDirty();
+                break;
             // The operator marked/unmarked a SINGLE box for staged patching — a rare one-off action, not a
             // sweep storm — so raise immediately (the Staged column should appear/disappear at once).
             case nameof(Computer.RequiresStagedPatching):
                 OnPropertyChanged(nameof(HasStagedServer2016));
                 OnPropertyChanged(nameof(CuTargetSummary));
+                OnPropertyChanged(nameof(CuLaneSummary));
+                OnPropertyChanged(nameof(CuLaneNextStep));
                 break;
         }
     }
@@ -1278,6 +1291,8 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         OnPropertyChanged(nameof(CuRebootNeededCount));
         OnPropertyChanged(nameof(HasCuRebootNeeded));
         OnPropertyChanged(nameof(CuRebootNeededText));
+        OnPropertyChanged(nameof(CuLaneSummary));
+        OnPropertyChanged(nameof(CuLaneNextStep));
         // The 2016 chip just vanished — never leave its (now-invisible) filter active hiding every row.
         if (!HasServer2016 && ActiveFilter == RowFilter.Server2016) { ActiveFilter = RowFilter.All; }
         RaiseFleetChanged();
@@ -3891,6 +3906,32 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     public string CuRebootNeededText => CuRebootNeededCount == 1
         ? "1 Server 2016 machine has the CU installed and needs a reboot to finish."
         : $"{CuRebootNeededCount} Server 2016 machines have the CU installed and need a reboot to finish.";
+
+    private bool? _cuConfigured;
+
+    /// <summary>This month's KB and target build are saved (read once, refreshed when the 2016 bar opens).</summary>
+    private bool CuConfigured => _cuConfigured ??= ReadCuConfigured();
+
+    private bool ReadCuConfigured()
+    {
+        MonthlyCu? cu = _shared.Load().MonthlyCu;
+        return cu is not null && !string.IsNullOrWhiteSpace(cu.Kb) && cu.TargetUbr > 0;
+    }
+
+    private void RefreshCuSettingsSnapshot()
+    {
+        _cuConfigured = ReadCuConfigured();
+        OnPropertyChanged(nameof(MonthlyCuDisplay));
+        OnPropertyChanged(nameof(LcuPackagesFolder));
+        OnPropertyChanged(nameof(CuLaneSummary));
+        OnPropertyChanged(nameof(CuLaneNextStep));
+    }
+
+    /// <summary>2016 bar step tracker line (<see cref="CuLaneProgress.Summary"/>). Display only.</summary>
+    public string CuLaneSummary => CuLaneProgress.From(CuConfigured, Computers).Summary;
+
+    /// <summary>2016 bar "Next:" sentence (<see cref="CuLaneProgress.NextStep"/>). Display only.</summary>
+    public string CuLaneNextStep => CuLaneProgress.From(CuConfigured, Computers).NextStep;
 
     /// <summary>The rows the banner's "Select them" selects. Selection only — never a reboot.</summary>
     public IReadOnlyList<Computer> CuRebootNeededRows() => StagePreconditions.AwaitingCuReboot(Computers);
