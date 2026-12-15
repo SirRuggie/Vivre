@@ -6,6 +6,8 @@ it ships, then gets a dated heading.
 
 ## Unreleased
 
+## 1.21.1 — 2026-12-15
+
 ### Fixed
 
 - Clicking Install more than once while Vivre prepared the Server 2016 CU dialog opened several dialogs. A "Checking the build on N CU lane machines…" bar now shows during the few seconds of build checks, and extra Install clicks are ignored (logged in Activity), so only one dialog opens.
