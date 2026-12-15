@@ -511,19 +511,21 @@ public sealed class SmbAgentLane : ISmbAgentLane
     {
         token.ThrowIfCancellationRequested();
         // Keep the source read-locked through copy and verification so the expected digest
-        // describes the same source bytes that File.Copy reads. Preserve File.Copy metadata semantics.
-        using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        // describes the same source bytes the copy reads. The copy bypasses the file cache (see
+        // UnbufferedFileCopy): a buffered multi-GB copy froze the whole controller. SequentialScan lets the
+        // cache drop hashed pages early instead of holding the whole package.
+        using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan);
         string expectedHash = Vivre.Core.Deploy.PackagePublication.HashStream(source, token);
         long expectedLength = source.Length;
         token.ThrowIfCancellationRequested();
-        File.Copy(sourcePath, uncDest, overwrite: true);
+        Vivre.Core.IO.UnbufferedFileCopy.Copy(sourcePath, uncDest, token);
         VerifyPackageCopy(uncDest, expectedLength, expectedHash, token);
     }
 
     internal static void VerifyPackageCopy(string destination, long expectedLength, string expectedHash,
         CancellationToken token = default)
     {
-        using var copied = new FileStream(destination, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var copied = new FileStream(destination, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan);
         if (copied.Length != expectedLength)
             throw new IOException($"Package copy was incomplete — {copied.Length:N0} of {expectedLength:N0} bytes reached the target.");
         string actualHash = Vivre.Core.Deploy.PackagePublication.HashStream(copied, token);

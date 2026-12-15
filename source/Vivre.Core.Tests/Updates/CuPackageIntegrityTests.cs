@@ -39,4 +39,16 @@ public sealed class CuPackageIntegrityTests : IDisposable
         Assert.Throws<OperationCanceledException>(() => SmbAgentLane.CopyPackage(source, target, new CancellationToken(true)));
         Assert.Equal(new byte[] { 3, 4 }, File.ReadAllBytes(target));
     }
+
+    [Fact]
+    public void UnbufferedCopyOverwritesWithIdenticalBytes()
+    {
+        // Odd, non-sector-aligned size: the no-buffering copy must still land every byte.
+        string source = Path.Combine(root, "big.msu"), target = Path.Combine(root, "big-copy.msu");
+        byte[] payload = Enumerable.Range(0, 3 * 1024 * 1024 + 777).Select(i => (byte)(i * 31)).ToArray();
+        File.WriteAllBytes(source, payload);
+        File.WriteAllBytes(target, [9, 9, 9]);
+        Vivre.Core.IO.UnbufferedFileCopy.Copy(source, target);
+        Assert.Equal(payload, File.ReadAllBytes(target));
+    }
 }
