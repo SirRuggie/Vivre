@@ -6,6 +6,13 @@ it ships, then gets a dated heading.
 
 ## Unreleased
 
+## 1.21.2 — 2026-12-15
+
+### Changed
+
+- **Server 2016 CU package copy shows progress.** The row now shows percent and MB for each step: checking the package, copying it to the host, and verifying the copy on the host. The copy now bypasses the Windows file cache (like `robocopy /J`) so two parallel ~1.7 GB copies no longer fill controller memory, and the verify step now genuinely reads the copy back from the host, so this step takes longer than before. Integrity checks are unchanged.
+- The APVHOP machine-wide freeze during 2016 runs was traced to a broken SentinelOne agent, repaired by the operator; this change was not shown to be needed for that fix.
+
 ## 1.21.1 — 2026-12-15
 
 ### Fixed
@@ -35,8 +42,6 @@ it ships, then gets a dated heading.
 - Repeat-install and legacy OS fixes: 780 update tests plus the isolated real-workspace scan/install probe passed; see [acceptance and limits](docs/repeat-install-legacy-os-validation.md).
 
 ### Fixed
-
-- **Server 2016 CU runs: the CU package copy now bypasses the Windows file cache** (like `robocopy /J`). Two parallel ~1.7 GB buffered copies were the suspected cause of APVHOP freezing machine-wide for 30–60 s at the start of each 2016 run. Hash reads use sequential-scan hints. Integrity checks are unchanged. The row now shows percent and MB for each step (checking the package, copying, verifying the copy on the host). Operator reports the freeze is gone; the copy-plus-verify step takes longer than before.
 
 - **Cross-Domain RDP: closing a session should no longer freeze the whole window.** A dump from APVHOP (2026-11-30) showed the UI thread stuck disposing the RDP control synchronously during the session view's unload. Disposal is now deferred, waits up to 10 s for the control to finish disconnecting, and a control that never disconnects is left undisposed with a warning instead of hanging Vivre. Session closes and teardown steps are now logged. Not yet confirmed on APVHOP.
 - Restore unique WhatsUp Gold name matches when the device uses an operator label or an IP-valued hostName, while retaining distinct-device-ID and qualified-name ambiguity guards.

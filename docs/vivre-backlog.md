@@ -4,7 +4,8 @@ Reconciled **2026-10-20** against release **1.20.0**, source baseline `5c56ea3`,
 
 The [UI/UX checklist](vivre-ui-ux-backlog.md) holds individual U decisions. The [release ledger](cu-transfer-load-validation.md) identifies the current released source and packaging limits. The previous tracker is preserved verbatim in the [dated snapshot](vivre-backlog-snapshot-2026-10-20.md); frozen findings and historical test results remain unchanged.
 
-**Current release 1.21.1 (2026-12-15):** fixes duplicate Server 2016 CU dialogs from repeated Install clicks (one decision per tab, visible build-check bar).
+**Current release 1.21.2 (2026-12-15):** Server 2016 CU copy shows per-step progress and bypasses the file cache. The APVHOP 2016-run freeze was SentinelOne, repaired by the operator.
+**Release 1.21.1 (2026-12-15):** fixes duplicate Server 2016 CU dialogs from repeated Install clicks (one decision per tab, visible build-check bar).
 
 **Release 1.21.0 (2026-12-15):** clearer Server 2016 CU lane and reboot steps — one name per step (Reboot & verify), a reboot-needed banner in every Patching view, a 2016 bar step tracker and numbered Help steps — plus the CU file-transfer setting below. Built and tested on Linux only; the Windows render check of the banner and 2016 bar is pending.
 
@@ -31,7 +32,7 @@ The [UI/UX checklist](vivre-ui-ux-backlog.md) holds individual U decisions. The 
 | Area | Current status and next evidence needed |
 | --- | --- |
 | **APVPatching freeze / RDP loss** | 1.20.2 serializes per-host CU file work and clarifies lost-monitoring outcomes; local tests do not prove the production freeze resolved. Verify remote results before retrying timed-out jobs, then collect host/load evidence during the next operator-authorized run. See the release ledger. |
-| **APVHOP RDP-teardown freeze (2026-11-30)** | Dump showed the UI thread blocked in `AxHost.Dispose` → mstscax `InPlaceDeactivate`, called from `RdpSessionView`'s Unloaded handler. Fix under Unreleased: `RdpControlRetirement` defers, bounds and logs disposal. The trigger that removed the session is still unknown (no close was logged); the next occurrence's `[RDP teardown]` log lines should name it. Needs confirmation on APVHOP. |
+| **APVHOP RDP-teardown freeze (2026-11-30)** | Dump showed the UI thread blocked in `AxHost.Dispose` → mstscax `InPlaceDeactivate`, called from `RdpSessionView`'s Unloaded handler. Fix under Unreleased: `RdpControlRetirement` defers, bounds and logs disposal. The trigger that removed the session is still unknown (no close was logged); the next occurrence's `[RDP teardown]` log lines should name it. Operator log on 2026-11-30 confirmed clean closes on both close paths. |
 | **U-21 — layout/scaling** | Local layout fixes and raster probes delivered; actual Windows DPI/text scaling, mixed monitors and narrow-window use remain unverified. |
 | **U-22 — accessibility/input** | Local focus/menu/name fixes delivered; physical keyboard and spoken screen-reader checks remain open. RDP host/folder credential naming and older validation announcements also need inspection; this is not solely a test checkbox. |
 | **Native popup behavior** | The library-search probe could not acquire keyboard focus in the latest shared-navigation batch; focused picker/editor checks passed separately. Keep native popup focus unverified within U-22. |
