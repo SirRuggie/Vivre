@@ -7,7 +7,7 @@ namespace Vivre.Core.Tests.Updates;
 /// <summary>
 /// Tests for <see cref="Lcu2016RowState.MapStageTerminal"/> — the load-bearing STAGE decision. The
 /// cardinal invariant these protect (against ~20 production 2016 boxes): a servicing-busy <b>Deferred</b>
-/// refusal must NEVER read as "Staged" — neither the Staged flag nor the amber "run Reboot Wave" message.
+/// refusal must NEVER read as staged — neither the Staged flag nor the amber "CU installed · Reboot & verify" message.
 /// </summary>
 public class Lcu2016RowState_MapStageTerminal_Tests
 {
@@ -21,8 +21,9 @@ public class Lcu2016RowState_MapStageTerminal_Tests
         Assert.True(outcome.RebootRequired);                     // but the box IS reboot-pending (amber)
         Assert.Equal("Deferred", outcome.Phase);
         Assert.Contains("reboot", outcome.Message, StringComparison.OrdinalIgnoreCase);
-        // It must NOT carry the staged path's "Reboot Wave" message.
-        Assert.DoesNotContain("Reboot Wave", outcome.Message, StringComparison.OrdinalIgnoreCase);
+        // It must NOT carry the installed path's "Reboot & verify" / "installed" message.
+        Assert.DoesNotContain("Reboot & verify", outcome.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("installed", outcome.Message, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Staged", outcome.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -34,8 +35,9 @@ public class Lcu2016RowState_MapStageTerminal_Tests
         Assert.True(outcome.Staged);                             // a real stage
         Assert.True(outcome.RebootRequired);
         Assert.Equal("PendingReboot", outcome.Phase);
-        Assert.Contains("Staged", outcome.Message, StringComparison.Ordinal);
-        Assert.Contains("Reboot Wave", outcome.Message, StringComparison.Ordinal);
+        Assert.Contains("installed", outcome.Message, StringComparison.Ordinal);
+        Assert.Contains("reboot needed", outcome.Message, StringComparison.Ordinal);
+        Assert.Contains("Reboot & verify", outcome.Message, StringComparison.Ordinal);
         Assert.Contains("KB5094122", outcome.Message, StringComparison.Ordinal);
     }
 
@@ -87,7 +89,7 @@ public class Lcu2016RowState_MapCleanupTerminal_Tests
         (string phase, string message) = Lcu2016RowState.MapCleanupTerminal(PatchPhase.Done, "ignored");
 
         Assert.Equal("Cleaned", phase);
-        Assert.Equal("Cleaned — ready to Stage", message);
+        Assert.Equal("Cleaned — ready to install CU", message);
     }
 
     [Fact]
@@ -98,7 +100,7 @@ public class Lcu2016RowState_MapCleanupTerminal_Tests
         // Still "Cleaned" (so it doesn't read "up to date"), but reboot-pending — the amber state.
         Assert.Equal("Cleaned", phase);
         Assert.Contains("reboot-pending", message, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("reboot before Stage", message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("reboot before installing the CU", message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

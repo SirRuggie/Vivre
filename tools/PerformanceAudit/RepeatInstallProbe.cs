@@ -101,7 +101,7 @@ internal static class RepeatInstallProbe
             OsBuild = 14393, RequiresStagedPatching = true, StagedThisSession = true, RebootRequired = true,
         };
         RunInstall(workspace, staged);
-        Require(capture.Installs.Count == count && staged.UpdateMessage!.StartsWith("CU staged"),
+        Require(capture.Installs.Count == count && staged.UpdateMessage!.StartsWith("CU installed"),
             "Install anyway bypassed the staged-CU guard.");
 
         return new { pass = true, builds, scans = capture.Scans, installs = capture.Installs.Count,
