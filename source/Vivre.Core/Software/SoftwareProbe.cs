@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using Vivre.Core.PowerShell;
+using static Vivre.Core.PowerShell.PSObjectReader;
 
 namespace Vivre.Core.Software;
 
@@ -192,17 +193,9 @@ public sealed class SoftwareProbe : ISoftwareProbe
     /// <summary>Wraps a string as a single-quoted PowerShell literal, doubling embedded single quotes.</summary>
     private static string PsSingleQuote(string value) => PsLiteral.Quote(value);
 
-    private static object? Value(PSObject row, string name) => row.Properties[name]?.Value;
-
     private static string? JoinWarnings(string? first, string? second)
     {
         if (string.IsNullOrWhiteSpace(first)) return string.IsNullOrWhiteSpace(second) ? null : second;
         return string.IsNullOrWhiteSpace(second) ? first : first + "; " + second;
-    }
-
-    private static string? GetString(PSObject row, string name)
-    {
-        object? value = Value(row, name);
-        return string.IsNullOrWhiteSpace(value?.ToString()) ? null : value!.ToString();
     }
 }

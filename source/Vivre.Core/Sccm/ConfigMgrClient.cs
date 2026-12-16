@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using Vivre.Core.PowerShell;
+using static Vivre.Core.PowerShell.PSObjectReader;
 
 namespace Vivre.Core.Sccm;
 
@@ -73,20 +74,6 @@ public sealed class ConfigMgrClient : IConfigMgrClient
             ClientSdkFailed: GetBool(row, "ClientSdkFailed"));
     }
 
-    private static DateTime? GetDateTime(PSObject row, string name) =>
-        row.Properties[name]?.Value is DateTime dt ? dt : null;
-
-    private static string? GetString(PSObject row, string name)
-    {
-        object? value = row.Properties[name]?.Value;
-        return string.IsNullOrWhiteSpace(value?.ToString()) ? null : value!.ToString();
-    }
-
-    private static bool GetBool(PSObject row, string name) =>
-        row.Properties[name]?.Value is bool b && b;
-
-    private static bool? GetNullableBool(PSObject row, string name) =>
-        row.Properties[name]?.Value is bool b ? b : null;
 
     // Modernized from the legacy cm12 HealthCheck.ps.txt: Get-WmiObject -> CIM cmdlets
     // (Get-WmiObject doesn't exist in PowerShell 7, which the SDK host runs). Adds the

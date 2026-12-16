@@ -10,6 +10,7 @@ using System.Text.Json;
 using Vivre.Core.Logging;
 using Vivre.Core.PowerShell;
 using Vivre.Core.Remoting;
+using static Vivre.Core.PowerShell.JsonElementReader;
 
 namespace Vivre.Core.Updates;
 
@@ -768,19 +769,6 @@ public sealed class SmbAgentLane : ISmbAgentLane
         // Deferred is a terminal servicing-busy refusal (the agent didn't start because a reboot is
         // already pending) — the tail must stop on it like any other terminal phase.
         phase is PatchPhase.Done or PatchPhase.Error or PatchPhase.PendingReboot or PatchPhase.Deferred;
-
-    private static string? GetString(JsonElement row, string name) =>
-        row.TryGetProperty(name, out JsonElement el) && el.ValueKind == JsonValueKind.String
-            ? el.GetString()
-            : null;
-
-    private static bool GetBool(JsonElement row, string name) =>
-        row.TryGetProperty(name, out JsonElement el) && el.ValueKind == JsonValueKind.True;
-
-    private static bool GetBoolOr(JsonElement row, string name, bool fallback) =>
-        row.TryGetProperty(name, out JsonElement el) && el.ValueKind is JsonValueKind.True or JsonValueKind.False
-            ? el.GetBoolean()
-            : fallback;
 
     private static long GetInt64(JsonElement row, string name) =>
         row.TryGetProperty(name, out JsonElement el) && el.ValueKind == JsonValueKind.Number && el.TryGetInt64(out long n)

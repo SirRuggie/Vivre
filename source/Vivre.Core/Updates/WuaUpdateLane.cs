@@ -4,6 +4,8 @@ using System.Text.Json;
 using Vivre.Core.Credentials;
 using Vivre.Core.Logging;
 using Vivre.Core.PowerShell;
+using static Vivre.Core.PowerShell.PSObjectReader;
+using static Vivre.Core.PowerShell.JsonElementReader;
 
 namespace Vivre.Core.Updates;
 
@@ -602,7 +604,7 @@ public sealed class WuaUpdateLane
 
             try
             {
-                string? title = Str(row, "Title");
+                string? title = GetString(row, "Title");
                 if (string.IsNullOrWhiteSpace(title))
                 {
                     continue;
@@ -610,12 +612,12 @@ public sealed class WuaUpdateLane
 
                 list.Add(new SoftwareUpdate(
                     Title: title!,
-                    ArticleId: Str(row, "KB"),
-                    IsDownloaded: Bool(row, "IsDownloaded"),
+                    ArticleId: GetString(row, "KB"),
+                    IsDownloaded: GetBool(row, "IsDownloaded"),
                     MinDownloadSizeBytes: Long(row, "MinSizeBytes"),
                     MaxDownloadSizeBytes: Long(row, "MaxSizeBytes"),
-                    IsUninstallable: BoolOr(row, "IsUninstallable", fallback: true),
-                    InstalledAt: DateTimeOrNull(row, "InstalledAt")));
+                    IsUninstallable: GetBoolOr(row, "IsUninstallable", fallback: true),
+                    InstalledAt: GetDateTime(row, "InstalledAt")));
             }
             catch
             {
@@ -1206,52 +1208,9 @@ public sealed class WuaUpdateLane
 
     private static bool IsLocal(string host) => HostName.IsLocal(host);
 
-    private static string? Str(PSObject row, string name)
-    {
-        object? value = row.Properties[name]?.Value;
-        return string.IsNullOrWhiteSpace(value?.ToString()) ? null : value!.ToString();
-    }
-
-    private static bool Bool(PSObject row, string name) =>
-        row.Properties[name]?.Value is bool b && b;
-
-    /// <summary>Reads a boolean PSObject property, falling back to a default when the property is
-    /// absent (older scan rows that pre-date a new field).</summary>
-    private static bool BoolOr(PSObject row, string name, bool fallback) =>
-        row.Properties[name]?.Value is bool b ? b : fallback;
-
-    /// <summary>Reads a DateTime PSObject property, returning null when absent or not a DateTime
-    /// (older scan rows or Applicable-scope rows that don't emit a date).</summary>
-    private static DateTime? DateTimeOrNull(PSObject row, string name) =>
-        row.Properties[name]?.Value is DateTime dt ? dt : null;
-
     private static long Long(PSObject row, string name)
     {
         object? value = row.Properties[name]?.Value;
         return value is null ? 0L : Convert.ToInt64(value, CultureInfo.InvariantCulture);
     }
-
-    private static string? GetString(JsonElement root, string name) =>
-        root.TryGetProperty(name, out JsonElement el) && el.ValueKind == JsonValueKind.String
-            ? el.GetString()
-            : null;
-
-    private static int? GetInt(JsonElement root, string name)
-    {
-        if (!root.TryGetProperty(name, out JsonElement el))
-        {
-            return null;
-        }
-
-        return el.ValueKind switch
-        {
-            JsonValueKind.Number => el.TryGetInt32(out int n) ? n : null,
-            _ => null,
-        };
-    }
-
-    private static bool GetBool(JsonElement root, string name) =>
-        root.TryGetProperty(name, out JsonElement el)
-        && el.ValueKind is JsonValueKind.True or JsonValueKind.False
-        && el.GetBoolean();
 }

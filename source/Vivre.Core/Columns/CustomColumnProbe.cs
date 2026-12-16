@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using System.Text;
 using Vivre.Core.PowerShell;
+using static Vivre.Core.PowerShell.PSObjectReader;
 
 namespace Vivre.Core.Columns;
 
@@ -87,10 +88,4 @@ public sealed class CustomColumnProbe : ICustomColumnProbe
     }
 
     private static string PsSingleQuote(string value) => PsLiteral.Quote(value);
-
-    private static string? GetString(PSObject row, string name)
-    {
-        object? value = row.Properties[name]?.Value;
-        return string.IsNullOrWhiteSpace(value?.ToString()) ? null : value!.ToString();
-    }
 }
