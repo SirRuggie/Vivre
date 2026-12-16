@@ -45,7 +45,7 @@ public partial class LcuPackageNeededDialog : FluentWindow
             if (sender is System.Windows.Controls.Control control) control.IsEnabled = false;
             await Task.Run(() => Directory.CreateDirectory(_folder));
             if (!IsVisible) return;
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_folder}\"") { UseShellExecute = true });
+            using Process? explorer = Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_folder}\"") { UseShellExecute = true });
         }
         catch (Exception ex)
         {
@@ -67,7 +67,7 @@ public partial class LcuPackageNeededDialog : FluentWindow
 
         try
         {
-            Process.Start(new ProcessStartInfo(_catalogUrl) { UseShellExecute = true });
+            using Process? browser = Process.Start(new ProcessStartInfo(_catalogUrl) { UseShellExecute = true });
         }
         catch (Exception ex)
         {

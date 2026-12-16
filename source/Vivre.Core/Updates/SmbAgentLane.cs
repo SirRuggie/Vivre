@@ -206,14 +206,14 @@ public sealed class SmbAgentLane : ISmbAgentLane
         string localExe = $@"{DropDirLocal}\{serviceName}.exe";
         string localConfig = $@"{DropDirLocal}\{serviceName}_config.json";
         string localProgress = $@"{DropDirLocal}\{serviceName}_progress.json";
-        string localResult = isScan ? $@"{DropDirLocal}\{serviceName}_scan.json" : null!;
+        string? localResult = isScan ? $@"{DropDirLocal}\{serviceName}_scan.json" : null;
 
         // Admin-share UNC paths (what we read/write from this machine).
         string uncDir = ToAdminShareUnc(host, DropDirLocal);
         string uncExe = ToAdminShareUnc(host, localExe);
         string uncConfig = ToAdminShareUnc(host, localConfig);
         string uncProgress = ToAdminShareUnc(host, localProgress);
-        string uncResult = isScan ? ToAdminShareUnc(host, localResult) : null!;
+        string? uncResult = localResult is null ? null : ToAdminShareUnc(host, localResult);
 
         // AddPackage (the 2016 LCU lane): the full CU .msu the controller copies into the drop dir for the
         // agent to DISM-add. Kept in the same per-run drop dir and deleted on teardown like the run files.
