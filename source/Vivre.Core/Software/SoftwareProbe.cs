@@ -192,7 +192,7 @@ public sealed class SoftwareProbe : ISoftwareProbe
         """;
 
     /// <summary>Wraps a string as a single-quoted PowerShell literal, doubling embedded single quotes.</summary>
-    private static string PsSingleQuote(string value) => "'" + value.Replace("'", "''") + "'";
+    private static string PsSingleQuote(string value) => PsLiteral.Quote(value);
 
     private static object? Value(PSObject row, string name) => row.Properties[name]?.Value;
 

@@ -25,7 +25,7 @@ public sealed class RemediationService : IRemediationService
         ArgumentException.ThrowIfNullOrWhiteSpace(serviceDisplayName);
 
         // Single-quote-escape the display name and match exactly (no wildcard semantics).
-        string script = StartServiceScript.Replace("__DN__", serviceDisplayName.Replace("'", "''"), StringComparison.Ordinal);
+        string script = StartServiceScript.Replace("__DN__", PsLiteral.Escape(serviceDisplayName), StringComparison.Ordinal);
         PSExecutionResult result = await RunAsync(host, script, credential, cancellationToken).ConfigureAwait(false);
         return ParseResult(result, $"Couldn't start '{serviceDisplayName}'");
     }

@@ -88,7 +88,7 @@ public sealed class CustomColumnProbe : ICustomColumnProbe
         return sb.ToString();
     }
 
-    private static string PsSingleQuote(string value) => "'" + value.Replace("'", "''") + "'";
+    private static string PsSingleQuote(string value) => PsLiteral.Quote(value);
 
     private static string? GetString(PSObject row, string name)
     {

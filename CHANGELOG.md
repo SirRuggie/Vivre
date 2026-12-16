@@ -8,6 +8,8 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- **Names with curly apostrophes no longer break remote scripts.** Package names, paths, software search text and service names containing ’ or ‘ (common when pasted from Word or Outlook) could end a quoted value early in the PowerShell Vivre sends to servers, breaking the script or letting a crafted name run commands. All six places now use PowerShell's own escaper.
+
 - **The DCOM vitals check no longer reads "access denied" as "no reboot pending".** On boxes checked over DCOM, a refused registry read used to count as the reboot key being absent, so the Reboot column could say No when the truth was unknown. Only a definite "not found" now counts as not pending.
 
 - **Cross-Domain RDP problems are now visible on the RDP page.** A host with no server address, an unreadable or missing saved login, or a failed save used to appear only in the Activity log, which the RDP section doesn't show, so Connect or Save seemed to do nothing. A problem bar above the host list now shows the latest one; close it with its ✕, and it clears when a session opens.
