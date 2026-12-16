@@ -4,7 +4,8 @@ Reconciled **2026-10-20** against release **1.20.0**, source baseline `5c56ea3`,
 
 The [UI/UX checklist](vivre-ui-ux-backlog.md) holds individual U decisions. The [release ledger](cu-transfer-load-validation.md) identifies the current released source and packaging limits. The previous tracker is preserved verbatim in the [dated snapshot](vivre-backlog-snapshot-2026-10-20.md); frozen findings and historical test results remain unchanged.
 
-**Current release 1.22.1 (2026-12-16):** Server 2016 Install CU no longer has a 3-hour per-machine timeout; the 90s silence watchdog and Stop remain the safety net.
+**Current release 1.23.0 (2026-12-16):** best-practices audit follow-through: shared helpers for remoting, dialogs, clipboard and fire-and-forget logging; monotonic install watchdogs; PowerShell SDK 7.6.11; selected-only Ping/Check Vitals; RDP tab state, duplicate-tab and Add host fixes; People copy waits for lookup.
+**Release 1.22.1 (2026-12-16):** Server 2016 Install CU no longer has a 3-hour per-machine timeout; the 90s silence watchdog and Stop remain the safety net.
 **Release 1.21.1 (2026-12-15):** fixes duplicate Server 2016 CU dialogs from repeated Install clicks (one decision per tab, visible build-check bar).
 
 **Release 1.21.0 (2026-12-15):** clearer Server 2016 CU lane and reboot steps — one name per step (Reboot & verify), a reboot-needed banner in every Patching view, a 2016 bar step tracker and numbered Help steps — plus the CU file-transfer setting below. Built and tested on Linux only; the Windows render check of the banner and 2016 bar is pending.

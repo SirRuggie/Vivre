@@ -6,6 +6,8 @@ it ships, then gets a dated heading.
 
 ## Unreleased
 
+## 1.23.0 — 2026-12-16
+
 ### Added
 
 - **RDP session tabs show their connection state.** A dot before each host name is green when connected, amber while connecting and red when disconnected or failed, so a dropped background session is visible without opening it.
