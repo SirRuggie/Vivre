@@ -192,7 +192,7 @@ public static class HelpContent
             [
                 "Use the filter bar above the grid (works in both Machines and Windows Update views).",
                 "• Type in the search box to show only machines whose name contains that text.",
-                "• Click a chip to show only a state. The chips differ by view — Health: All · Reboot pending · Errors · Offline · Done · Unhealthy; Patching adds Updates · Up to date · Not scanned · Scheduled (and Server 2016 (N) once a vitals check confirms a 2016 box).",
+                "• Click a chip to show only a state. The chips differ by view — Health: All · Reboot pending · Errors · Offline · Unhealthy; Patching adds Updates · Up to date · Not scanned · Scheduled (and Server 2016 (N) once a vitals check confirms a 2016 box).",
                 "• Click the lit chip again (or All) to clear the filter; if a filter leaves the grid empty, the overlay offers a Clear filter button.",
                 "The \"Showing N of M\" count tells you how many match. Filters update live — a machine that errors mid-run pops into the Errors chip on its own.",
             ],
@@ -220,7 +220,7 @@ public static class HelpContent
                 "Columns match the grid you right-clicked: its visible columns, in their current order — hidden columns stay out, and custom columns are included where they appear (the Health grid).",
                 "Opens cleanly in Excel.",
             ],
-            Tip = "Filter first to scope the report — e.g. filter to Up to date (Done in the Health view) and export to record exactly what got patched this window.",
+            Tip = "Filter first to scope the report — e.g. in a Patching tab, filter to Up to date and export to record exactly what got patched this window.",
         },
 
         // ---------------- Machines view ----------------
@@ -615,7 +615,7 @@ public static class HelpContent
             Keywords = "chip color status progress bar meaning idle scanning done error reach windows update retry transient",
             Lines =
             [
-                "The Status chip colour: grey = idle · blue = working (scanning/downloading/installing) · accent = updates available · amber = reboot pending · green = up to date (\"Done\" in Health) · red = error. 2016 boxes also show Staging / Cleaning up / Rebooting / Cleaned pills.",
+                "The Status chip colour: grey = idle · blue = working (scanning/downloading/installing) · accent = updates available · amber = reboot pending · green = up to date · red = error. 2016 boxes also show Staging / Cleaning up / Rebooting / Cleaned pills.",
                 "During install the Progress bar fills (download is the first half, install the second).",
                 "When an operation finishes while you're watching, a banner summarises how many succeeded / failed — and if the window isn't focused, a Windows tray notification announces it instead.",
                 "\"Can't reach WU\" (red): the machine couldn't reach Windows Update — usually a brief network blip. Vivre quietly retries a few times first (you'll see \"Couldn't reach Windows Update — retrying (N/3)…\"); if it still can't get through it stops and tells you, rather than wrongly showing the box as \"Up to date.\" Just run Scan/Install again once the network settles. If the same machines fail every time, they probably can't reach Microsoft's update servers at all (firewall or proxy); try Update options ▸ Managed (WSUS/SCCM) for those.",

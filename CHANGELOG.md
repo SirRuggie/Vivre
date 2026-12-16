@@ -12,6 +12,7 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- **Removed the always-empty Done chip from Health tabs.** It filtered on patch status, which only Patching tabs set, so it never matched anything on Health. It stays on Patching tabs as Up to date; Help now points there.
 - **SCCM client action results now show in Command result.** Machine Policy, Hardware Inventory and the other client actions wrote their outcome only to Last status, the last grid column; Command result (3rd column) now shows it too, e.g. "Machine policy requested" or "Hardware Inventory: Timed out".
 - **Bundled PowerShell and security libraries updated to their latest patch releases.** PowerShell engine 7.6.7 → 7.6.11; cryptography (XML, PKCS) 10.0.13 → 10.0.16; DPAPI (saved RDP passwords) 10.0.5 → 10.0.16. Patch-level servicing only; no major-version moves.
 - **Local PowerShell runs no longer open their session on the window's thread.** WUG checks, local scripts and the Windows Update controller now start PowerShell on a background thread, so the first run can't freeze the window while PowerShell 7 loads, and a session that fails to open is cleaned up instead of leaked.
