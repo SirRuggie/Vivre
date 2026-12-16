@@ -307,6 +307,9 @@ and in the common case **stop there: one short subject line IS the whole commit.
 - **Body — OPTIONAL and rare:** at most **one or two short lines**, only for genuinely non-obvious
   context or a cardinal-safety note. Most commits need NO body. Never multi-paragraph bodies or
   restated diffs — that detail goes in the operator REPORT and `docs/` / `CHANGELOG.md`, not git history.
+- **Author and committer must be Ruggie, never Claude.** Before the first commit in any session run
+  `git config user.name "Ruggie"` and `git config user.email "44205022+SirRuggie@users.noreply.github.com"`
+  (the identity master's commits use), and check `git log --format='%an <%ae> | %cn <%ce>'` before pushing.
 - Still applies: **no `Co-Authored-By` / AI attribution trailer**, **unsigned**. Commit and push completed changes under Shaun's standing delivery instruction above.
 
 Good — subject only: `fix: rebuild RDP control on Reconnect and keep involuntary drops open`
