@@ -699,14 +699,17 @@ public partial class WorkspaceView : UserControl
     }
 
     /// <summary>Copies the values one-per-line to the clipboard (Excel-friendly), skipping blanks.</summary>
-    private static void CopyLines(IEnumerable<string?> values)
+    private void CopyLines(IEnumerable<string?> values)
     {
         string text = string.Join(Environment.NewLine, values.Where(v => !string.IsNullOrEmpty(v)));
         if (text.Length > 0)
         {
-            Clipboard.SetText(text);
+            CopyText(text);
         }
     }
+
+    /// <summary>Copies through the shared helper; a refused clipboard is reported in the activity log.</summary>
+    private void CopyText(string text) => ClipboardText.TryCopy(text, message => ViewModel?.Activity.Warn(null, message));
 
     private void CopySelectedRows()
     {
@@ -728,7 +731,7 @@ public partial class WorkspaceView : UserControl
                 c.CommandResult));
         }
 
-        Clipboard.SetText(text.ToString());
+        CopyText(text.ToString());
     }
 
     /// <summary>
@@ -747,7 +750,7 @@ public partial class WorkspaceView : UserControl
         string? value = selector(_contextRow);
         if (!string.IsNullOrEmpty(value))
         {
-            Clipboard.SetText(value);
+            CopyText(value);
         }
     }
 

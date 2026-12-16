@@ -1030,13 +1030,12 @@ public partial class MainWindow : FluentWindow
 
     private void OnActivityCopyAll(object sender, RoutedEventArgs e) => CopyActivityEntries(ActivityGrid.Items);
 
-    private static void CopyActivityEntries(System.Collections.IEnumerable items)
+    private void CopyActivityEntries(System.Collections.IEnumerable items)
     {
         string text = FormatActivityEntries(items);
         if (text.Length > 0)
         {
-            try { Clipboard.SetText(text); }
-            catch { /* clipboard transiently locked */ }
+            ClipboardText.TryCopy(text, message => Log?.Warn(null, message));
         }
     }
 

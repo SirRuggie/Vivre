@@ -193,12 +193,8 @@ public partial class PeopleView : UserControl, IDisposable
         if (CopyText(string.Join(Environment.NewLine, emails)))
             Model.Message = $"{emails.Length} unique emails copied; {excluded} unresolved/no-email entries excluded. Export CSV to keep all entries and their status details.";
     }
-    private bool CopyText(string text)
-    {
-        if (string.IsNullOrWhiteSpace(text)) { Model.Message = "Nothing to copy; the clipboard was left unchanged."; return false; }
-        try { (ClipboardWriterOverride ?? Clipboard.SetText)(text); return true; }
-        catch (Exception ex) { Model.Message = $"Could not copy: {ex.Message}"; return false; }
-    }
+    private bool CopyText(string text) =>
+        ClipboardText.TryCopy(text, message => Model.Message = message, ClipboardWriterOverride);
     public static string Csv(IEnumerable<PersonLookupRow> rows)
     {
         var output = new StringBuilder("Original input,Matched name,Username,Email,Department,Account,Status,Detail\r\n");

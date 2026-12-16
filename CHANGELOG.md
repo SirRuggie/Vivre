@@ -8,6 +8,7 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- **Copy no longer errors or fails silently when the clipboard is busy.** Grid copy (names, rows, single fields) and Activity copy now report "Could not copy" in the activity log when another program holds the clipboard, instead of raising an error or doing nothing.
 - **One CU target per wave.** Install CU, Install minor updates only, Reboot & verify and Verify now read this month's CU from Settings once when the wave starts, so every machine in the wave is checked against the same build even if someone saves a different CU mid-wave. The next wave picks up the new value.
 - **Names with curly apostrophes no longer break remote scripts.** Package names, paths, software search text and service names containing ’ or ‘ (common when pasted from Word or Outlook) could end a quoted value early in the PowerShell Vivre sends to servers, breaking the script or letting a crafted name run commands. All six places now use PowerShell's own escaper.
 
