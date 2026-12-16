@@ -589,12 +589,12 @@
                                    Click="OnStage2016"
                                    ToolTip="Copies and installs this month's CU on selected Server 2016 CU lane machines (or all CU lane machines in this tab if none selected). Does not reboot; installation can affect performance. Reboot later to complete. If the package is missing, Vivre prompts before installation." />
                         <ui:Button x:Name="RebootWaveButton"
-                                   Content="Reboot &amp; verify"
+                                   Content="Reboot &amp; verify…"
                                    Icon="{ui:SymbolIcon ArrowClockwise24}"
                                    Margin="0,0,4,0"
                                    IsEnabled="False"
                                    Click="OnRebootAndVerify"
-                                   ToolTip="Select the 2016 box(es) you want to reboot, then click. Reboots the selected boxes so the installed CU takes effect, then confirms the build. Asks you to confirm first — run overnight. Disabled until boxes are selected." />
+                                   ToolTip="Select the 2016 box(es) you want to reboot, then click. The number in brackets is how many selected boxes it reboots. Reboots the selected boxes so the installed CU takes effect, then confirms the build. Asks you to confirm first — run overnight. Disabled until boxes are selected." />
                         <!-- Visible reason for the disabled Reboot & verify button; toggled with its IsEnabled
                              in OnGridSelectionChanged (default Visible: nothing is selected at load). -->
                         <TextBlock x:Name="RebootSelectHint" Text="Select machines first"
@@ -702,7 +702,7 @@
                 <ui:Button x:Name="BannerRebootVerifyButton" Content="Reboot &amp; verify…"
                            Icon="{ui:SymbolIcon ArrowClockwise24}" Margin="0,0,8,0"
                            IsEnabled="False" Click="OnRebootAndVerify"
-                           ToolTip="Reboots the selected machines, then checks each one when it comes back (build for CU lane machines, a read-only rescan for others). Asks you to confirm first. Disabled until machines are selected." />
+                           ToolTip="Reboots only the selected machines (the number in brackets), not every machine in the banner count, then checks each one when it comes back (build for CU lane machines, a read-only rescan for others). Asks you to confirm first. Disabled until machines are selected." />
                 <TextBlock x:Name="BannerSelectHint" Text="Select machines first"
                            VerticalAlignment="Center" FontSize="11"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
