@@ -165,6 +165,16 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
             return true;
         }
 
+        // One tab per server:port. A second login to the same box usually takes over the first session,
+        // dropping the existing tab, so Connect switches to the open tab instead (Reconnect if it dropped).
+        if (Sessions.FirstOrDefault(s => string.Equals(s.Settings.Server.Trim(), host.Server.Trim(), StringComparison.OrdinalIgnoreCase)
+                                         && s.Settings.Port == host.Port) is { } existing)
+        {
+            SelectedSession = existing;
+            _activity.Info(host.Server, $"{hostNode.Name} already has an open session tab — switched to it.");
+            return true;
+        }
+
         RdpConnectionSettings? settings;
         try
         {
