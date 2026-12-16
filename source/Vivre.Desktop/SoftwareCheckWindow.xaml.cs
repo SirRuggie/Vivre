@@ -27,7 +27,7 @@ public partial class SoftwareCheckWindow : FluentWindow
 
     public SoftwareCheckWindow(WorkspaceViewModel vm, IReadOnlyList<Computer> computers, AppSettingsStore? settings = null)
     {
-        _settings = settings ?? new AppSettingsStore();
+        _settings = settings ?? vm.PersonalSettings;
         _serviceMap = LoadServiceMap();
         InitializeComponent();
         _vm = vm;

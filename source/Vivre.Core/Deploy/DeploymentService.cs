@@ -35,13 +35,14 @@ public sealed class DeploymentService : IDeploymentService
     /// <param name="powerShell">The remoting host all transport goes through.</param>
     public DeploymentService(
         IPowerShellHost powerShell,
-        HostOperationCoordinator? operations = null,
-        ProtectedStagingPathRegistry? protectedPaths = null,
+        HostOperationCoordinator operations,
+        ProtectedStagingPathRegistry protectedPaths,
         StagingTransferJournal? transfers = null)
     {
         _powerShell = powerShell;
-        _operations = operations ?? new HostOperationCoordinator();
-        _protectedPaths = protectedPaths ?? new ProtectedStagingPathRegistry();
+        // Required: both are app-wide and shared with patching/cleanup; private copies would split them.
+        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
+        _protectedPaths = protectedPaths ?? throw new ArgumentNullException(nameof(protectedPaths));
         _transfers = transfers ?? new StagingTransferJournal();
     }
 

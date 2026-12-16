@@ -219,6 +219,7 @@ public sealed class WinRmStagingLifecycleTests : IDisposable
 
     private DeploymentService Service(IPowerShellHost host, StagingTransferJournal? journal = null) => new(
         host,
+        operations: new Vivre.Core.Operations.HostOperationCoordinator(),
         protectedPaths: new ProtectedStagingPathRegistry(_registryPath),
         transfers: journal ?? new StagingTransferJournal(_journalPath));
 

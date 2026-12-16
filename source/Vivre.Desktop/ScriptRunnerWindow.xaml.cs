@@ -29,7 +29,7 @@ public partial class ScriptRunnerWindow : FluentWindow
     private ScriptFile? _loadedScript;
     private bool _changingSelection;
 
-    public ScriptRunnerWindow(IReadOnlyList<Computer> targets, IPowerShellHost powerShell, CredentialStore credentials, Core.Logging.IActivityLog activity, IScriptLibrary library, ScriptFile? initialScript = null, Vivre.Core.Operations.HostOperationCoordinator? operations = null)
+    public ScriptRunnerWindow(IReadOnlyList<Computer> targets, IPowerShellHost powerShell, CredentialStore credentials, Core.Logging.IActivityLog activity, IScriptLibrary library, Vivre.Core.Operations.HostOperationCoordinator operations, ScriptFile? initialScript = null)
     {
         InitializeComponent();
 

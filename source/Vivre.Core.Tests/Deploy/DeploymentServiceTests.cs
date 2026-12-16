@@ -346,6 +346,7 @@ public class DeploymentServiceTests : IDisposable
 
     private DeploymentService Service(IPowerShellHost host) => new(
         host,
+        operations: new Vivre.Core.Operations.HostOperationCoordinator(),
         protectedPaths: new Vivre.Core.Operations.ProtectedStagingPathRegistry(
             Path.Combine(_registryRoot, $"{Guid.NewGuid():N}.json")),
         transfers: new StagingTransferJournal(Path.Combine(_registryRoot, "transfers")));

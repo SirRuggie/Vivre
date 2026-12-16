@@ -964,13 +964,21 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     /// <summary>The credential used for remote operations (shared with the Settings + Run Script windows).</summary>
     public CredentialStore Credentials => _credentials;
 
+    /// <summary>The app's one per-user settings store (shared with the windows a tab opens).</summary>
+    public AppSettingsStore PersonalSettings => _appSettings;
+
+    /// <summary>The app's one machine-wide settings store (shared with the windows a tab opens).</summary>
+    public SharedSettingsStore SharedStore => _shared;
+
     /// <summary>Services are injected from the composition root (App) and shared across tabs.</summary>
-    public WorkspaceViewModel(IHostPinger pinger, IHostProbe hostProbe, IConfigMgrClient configMgr, IWinRmEnabler winRm, CredentialStore credentials, IComputerListStore lists, IActivityLog activity, IScriptLibrary scripts, IPatchService patch, PatchOptions patchOptions, IHostRebootProbe rebootProbe, IPowerShellHost powerShell, IVitalsProbe vitals, IRemediationService remediation, IDeploymentService deployment, ISoftwareProbe software, ICustomColumnProbe customColumns, ICatalogSizeService catalogSize, OrphanRebootServiceReaper reaper, ForceRebootRunner forceReboot, IBootTimeReader bootTime, Vivre.Core.Operations.HostOperationCoordinator? operations = null, IAdLinuxLabelLookup? adLinuxLabels = null, AppSettingsStore? appSettings = null, SharedSettingsStore? sharedSettings = null)
+    public WorkspaceViewModel(IHostPinger pinger, IHostProbe hostProbe, IConfigMgrClient configMgr, IWinRmEnabler winRm, CredentialStore credentials, IComputerListStore lists, IActivityLog activity, IScriptLibrary scripts, IPatchService patch, PatchOptions patchOptions, IHostRebootProbe rebootProbe, IPowerShellHost powerShell, IVitalsProbe vitals, IRemediationService remediation, IDeploymentService deployment, ISoftwareProbe software, ICustomColumnProbe customColumns, ICatalogSizeService catalogSize, OrphanRebootServiceReaper reaper, ForceRebootRunner forceReboot, IBootTimeReader bootTime, Vivre.Core.Operations.HostOperationCoordinator operations, AppSettingsStore appSettings, SharedSettingsStore sharedSettings, IAdLinuxLabelLookup? adLinuxLabels = null)
     {
-        _appSettings = appSettings ?? new AppSettingsStore();
-        _shared = sharedSettings ?? new SharedSettingsStore();
+        // Required, never defaulted: a private coordinator would let this tab and another work the same host at
+        // once, and every tab must share the app's one settings stores.
+        _appSettings = appSettings ?? throw new ArgumentNullException(nameof(appSettings));
+        _shared = sharedSettings ?? throw new ArgumentNullException(nameof(sharedSettings));
         _adLinuxLabels = adLinuxLabels;
-        Operations = operations ?? new Vivre.Core.Operations.HostOperationCoordinator();
+        Operations = operations ?? throw new ArgumentNullException(nameof(operations));
         _pinger = pinger;
         _hostProbe = hostProbe;
         _configMgr = configMgr;

@@ -39,7 +39,7 @@ public static class WorkspaceActions
         {
             WorkspaceAction.CheckSoftware => new SoftwareCheckWindow(vm, targets),
             WorkspaceAction.StageSoftware => new DeployWindow(vm, targets),
-            WorkspaceAction.RunScript => new ScriptRunnerWindow(targets, vm.PowerShell, vm.Credentials, vm.Activity, vm.ScriptLibrary, operations: vm.Operations),
+            WorkspaceAction.RunScript => new ScriptRunnerWindow(targets, vm.PowerShell, vm.Credentials, vm.Activity, vm.ScriptLibrary, vm.Operations),
             WorkspaceAction.Maintenance => new MaintenanceWindow(vm, targets),
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };

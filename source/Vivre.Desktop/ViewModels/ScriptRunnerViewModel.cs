@@ -24,9 +24,10 @@ public partial class ScriptRunnerViewModel : ObservableObject, IDisposable
     private readonly IActivityLog _activity;
     public event EventHandler? LibraryRefreshed;
 
-    public ScriptRunnerViewModel(IReadOnlyList<Computer> targets, IPowerShellHost powerShell, IScriptLibrary library, CredentialStore credentials, IActivityLog activity, Vivre.Core.Operations.HostOperationCoordinator? operations = null)
+    public ScriptRunnerViewModel(IReadOnlyList<Computer> targets, IPowerShellHost powerShell, IScriptLibrary library, CredentialStore credentials, IActivityLog activity, Vivre.Core.Operations.HostOperationCoordinator operations)
     {
-        _operations = operations ?? new Vivre.Core.Operations.HostOperationCoordinator();
+        // Required: the app-wide coordinator is what keeps a script from running on a host another tab is working.
+        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
         Targets = targets.ToArray();
         _powerShell = powerShell;
         _library = library;

@@ -23,10 +23,11 @@ public partial class MaintenanceWindow : FluentWindow
     private readonly WorkspaceViewModel _vm;
     private readonly IReadOnlyList<Computer> _computers;
     // The WUG server address is a machine-wide operational setting (shared across operators).
-    private readonly SharedSettingsStore _shared = new();
+    private readonly SharedSettingsStore _shared;
 
     public MaintenanceWindow(WorkspaceViewModel vm, IReadOnlyList<Computer> computers)
     {
+        _shared = vm.SharedStore;
         InitializeComponent();
         _vm = vm;
         _computers = computers;

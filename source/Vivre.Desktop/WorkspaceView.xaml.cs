@@ -698,7 +698,7 @@ public partial class WorkspaceView : UserControl
         if (targets.Count == 0) return;
         IReadOnlyList<Computer> resolved = targets;
         if (initialScript is null) WorkspaceActions.Show(OwnerWindow, vm, WorkspaceAction.RunScript, resolved);
-        else new ScriptRunnerWindow(resolved, vm.PowerShell, vm.Credentials, vm.Activity, vm.ScriptLibrary, initialScript, vm.Operations) { Owner = OwnerWindow }.Show();
+        else new ScriptRunnerWindow(resolved, vm.PowerShell, vm.Credentials, vm.Activity, vm.ScriptLibrary, vm.Operations, initialScript) { Owner = OwnerWindow }.Show();
     }
 
     /// <summary>Copies the values one-per-line to the clipboard (Excel-friendly), skipping blanks.</summary>

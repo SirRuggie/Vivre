@@ -22,7 +22,7 @@ public partial class DeployWindow : FluentWindow
     private readonly WorkspaceViewModel _vm;
     private readonly IReadOnlyList<Computer> _computers;
     // The package library folder is a machine-wide operational setting (shared across operators).
-    private readonly SharedSettingsStore _shared = new();
+    private readonly SharedSettingsStore _shared;
     private readonly Func<string?, IReadOnlyList<DeployPackage>> _listPackages;
     private readonly Func<string?>? _readFolder;
     private int _loadGeneration;
@@ -30,6 +30,7 @@ public partial class DeployWindow : FluentWindow
 
     public DeployWindow(WorkspaceViewModel vm, IReadOnlyList<Computer> computers, Func<string?, IReadOnlyList<DeployPackage>>? listPackages = null, Func<string?>? readFolder = null)
     {
+        _shared = vm.SharedStore;
         _listPackages = listPackages ?? PackageLibrary.List;
         _readFolder = readFolder;
         InitializeComponent();

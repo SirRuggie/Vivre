@@ -1,3 +1,4 @@
+using Vivre.Core.Operations;
 using System.Linq;
 using System.Management.Automation;
 using System.Text.Json;
@@ -224,7 +225,7 @@ public class WuaUpdateLaneTests
     {
         var result = new PSExecutionResult(
             [ScanRow("Installed cumulative", "5037782", downloaded: true, minBytes: 0, maxBytes: 0)], [], [], HadErrors: false);
-        var service = new PatchService(new FakeHost(result));
+        var service = new PatchService(new FakeHost(result), new HostOperationCoordinator());
         var options = new PatchOptions { Scope = UpdateScope.Installed };
 
         HostPatchStatus status = await service.ScanAsync("NYC-SRV1", options, credential: null);
@@ -242,7 +243,7 @@ public class WuaUpdateLaneTests
         var result = new PSExecutionResult(
             [ScanRow("Cumulative Update", "5037782", false, 0, 0), ScanRow("SQL Server patch", "1234567", false, 0, 0)],
             [], [], HadErrors: false);
-        var service = new PatchService(new FakeHost(result));
+        var service = new PatchService(new FakeHost(result), new HostOperationCoordinator());
         var options = new PatchOptions { ExcludeNameContains = ["SQL"] };
 
         HostPatchStatus status = await service.ScanAsync("NYC-SRV1", options, credential: null);
@@ -257,7 +258,7 @@ public class WuaUpdateLaneTests
     public async Task ScanAsync_surfaces_an_error_when_the_host_fails()
     {
         var result = new PSExecutionResult([], ["Search failed: 0x80240438"], [], HadErrors: true);
-        var service = new PatchService(new FakeHost(result));
+        var service = new PatchService(new FakeHost(result), new HostOperationCoordinator());
 
         HostPatchStatus status = await service.ScanAsync("NYC-SRV1", new PatchOptions(), credential: null);
 
@@ -272,7 +273,7 @@ public class WuaUpdateLaneTests
     {
         // Live capture (Dec 2026): 16 boxes showed "Scan failed — Exception from HRESULT: 0x80072EE2" with no
         // retry, because the terminating Search() error was THROWN past TransientRetryRunner.
-        var service = new PatchService(new ThrowingHost(new RuntimeException("Exception from HRESULT: 0x80072EE2")));
+        var service = new PatchService(new ThrowingHost(new RuntimeException("Exception from HRESULT: 0x80072EE2")), new HostOperationCoordinator());
 
         HostPatchStatus status = await service.ScanAsync("NYC-SRV1", new PatchOptions(), credential: null);
 
@@ -287,7 +288,7 @@ public class WuaUpdateLaneTests
     {
         // The code may ride only on the typed HResult of an inner COMException, not in any message text.
         var inner = new System.Runtime.InteropServices.COMException("The operation timed out", unchecked((int)0x80072EE2));
-        var service = new PatchService(new ThrowingHost(new RuntimeException("Search failed", inner)));
+        var service = new PatchService(new ThrowingHost(new RuntimeException("Search failed", inner)), new HostOperationCoordinator());
 
         HostPatchStatus status = await service.ScanAsync("NYC-SRV1", new PatchOptions(), credential: null);
 
@@ -300,7 +301,7 @@ public class WuaUpdateLaneTests
     public async Task ScanAsync_thrown_non_transient_error_still_throws()
     {
         // Terminal throws keep their existing contract (the VM's catch surfaces them at once, no retry).
-        var service = new PatchService(new ThrowingHost(new RuntimeException("Exception from HRESULT: 0x80070005")));
+        var service = new PatchService(new ThrowingHost(new RuntimeException("Exception from HRESULT: 0x80070005")), new HostOperationCoordinator());
 
         await Assert.ThrowsAsync<RuntimeException>(() => service.ScanAsync("NYC-SRV1", new PatchOptions(), credential: null));
     }
@@ -313,7 +314,7 @@ public class WuaUpdateLaneTests
         {
             AfterThrow = new PSExecutionResult([SearchStatusRow(2)], [], [], HadErrors: false),
         };
-        var service = new PatchService(host);
+        var service = new PatchService(host, new HostOperationCoordinator());
         int retries = 0;
 
         HostPatchStatus status = await TransientRetryRunner.RunAsync(
@@ -336,7 +337,7 @@ public class WuaUpdateLaneTests
     {
         // orcSucceeded (2) + no updates → the box is genuinely up to date.
         var result = new PSExecutionResult([SearchStatusRow(2)], [], [], HadErrors: false);
-        var service = new PatchService(new FakeHost(result));
+        var service = new PatchService(new FakeHost(result), new HostOperationCoordinator());
 
         HostPatchStatus status = await service.ScanAsync("NYC-SRV1", new PatchOptions(), credential: null);
 
@@ -351,7 +352,7 @@ public class WuaUpdateLaneTests
         // orcSucceededWithErrors (3) + 0 updates: the list is INCOMPLETE, so it must be a transient reach
         // failure (the lane retries it), NEVER a false "up to date". This is the BatchPatch bug we fix.
         var result = new PSExecutionResult([SearchStatusRow(3)], [], [], HadErrors: false);
-        var service = new PatchService(new FakeHost(result));
+        var service = new PatchService(new FakeHost(result), new HostOperationCoordinator());
 
         HostPatchStatus status = await service.ScanAsync("NYC-SRV1", new PatchOptions(), credential: null);
 
@@ -367,7 +368,7 @@ public class WuaUpdateLaneTests
         // surface the reach failure, not a misleadingly-short "N updates available" list.
         var result = new PSExecutionResult(
             [SearchStatusRow(3), ScanRow("Cumulative Update", "5037782", false, 0, 0)], [], [], HadErrors: false);
-        var service = new PatchService(new FakeHost(result));
+        var service = new PatchService(new FakeHost(result), new HostOperationCoordinator());
 
         HostPatchStatus status = await service.ScanAsync("NYC-SRV1", new PatchOptions(), credential: null);
 

@@ -44,10 +44,11 @@ public sealed class PatchService : IPatchService
 
     public PatchService(
         IPowerShellHost powerShell,
-        IActivityLog? activity = null,
-        HostOperationCoordinator? operations = null)
+        HostOperationCoordinator operations,
+        IActivityLog? activity = null)
     {
-        _operations = operations ?? new HostOperationCoordinator();
+        // Required: a private coordinator would split the app-wide host ownership that cleanup/staging rely on.
+        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
         _activity = activity;
         _wua = new WuaUpdateLane(powerShell, activityLog: activity);
         _lcu = new FullPackageLcuLane(_wua.Smb);
