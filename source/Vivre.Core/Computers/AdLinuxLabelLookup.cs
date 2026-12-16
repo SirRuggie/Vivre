@@ -1,4 +1,5 @@
 using System.DirectoryServices.Protocols;
+using Vivre.Core.Remoting;
 using System.Text.RegularExpressions;
 
 namespace Vivre.Core.Computers;
@@ -107,21 +108,12 @@ public sealed class AdLinuxLabelLookup : IAdLinuxLabelLookup
 
     internal static string BuildFilter(IReadOnlyList<string> names) =>
         "(&(objectCategory=computer)(|" + string.Concat(names.Select(n =>
-            n.Contains('.') ? $"(dNSHostName={Escape(n)})" : $"(sAMAccountName={Escape(n + "$")})")) + "))";
-
-    private static string Escape(string value) => value.Replace("\\", "\\5c").Replace("*", "\\2a")
-        .Replace("(", "\\28").Replace(")", "\\29").Replace("\0", "\\00");
+            n.Contains('.') ? $"(dNSHostName={AdLdap.EscapeFilterValue(n)})" : $"(sAMAccountName={AdLdap.EscapeFilterValue(n + "$")})")) + "))";
 
     private static IReadOnlyList<DirectoryComputer> ReadDirectory(IReadOnlyList<string> names)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("AD labels require Windows.");
-        using var connection = new LdapConnection(new LdapDirectoryIdentifier((string)null!));
-        connection.Timeout = TimeSpan.FromSeconds(3);
-        connection.SessionOptions.ProtocolVersion = 3;
-        connection.SessionOptions.Signing = true;
-        connection.SessionOptions.Sealing = true;
-        connection.SessionOptions.ReferralChasing = ReferralChasingOptions.None;
-        connection.Bind(); // ambient Windows login; default joined domain
+        using LdapConnection connection = AdLdap.OpenSignedSealed(TimeSpan.FromSeconds(3));
         var root = (SearchResponse)connection.SendRequest(new SearchRequest("", "(objectClass=*)",
             SearchScope.Base, "defaultNamingContext"));
         string? baseDn = root.Entries.Count == 1 ? root.Entries[0].Attributes["defaultNamingContext"]?[0]?.ToString() : null;

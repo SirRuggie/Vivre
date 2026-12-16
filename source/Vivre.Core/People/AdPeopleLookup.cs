@@ -1,4 +1,5 @@
 using System.DirectoryServices.Protocols;
+using Vivre.Core.Remoting;
 
 namespace Vivre.Core.People;
 
@@ -12,15 +13,7 @@ public sealed class AdPeopleLookup : IPeopleLookup
     {
         if (input.Length is 0 or > 256) throw new ArgumentException("Use an entry between 1 and 256 characters.");
         token.ThrowIfCancellationRequested();
-        using var connection = new LdapConnection(new LdapDirectoryIdentifier((string)null!))
-        {
-            Timeout = TimeSpan.FromSeconds(8),
-        };
-        connection.SessionOptions.ProtocolVersion = 3;
-        connection.SessionOptions.Signing = true;
-        connection.SessionOptions.Sealing = true;
-        connection.SessionOptions.ReferralChasing = ReferralChasingOptions.None;
-        connection.Bind();
+        using LdapConnection connection = AdLdap.OpenSignedSealed(TimeSpan.FromSeconds(8));
         token.ThrowIfCancellationRequested();
         var root = (SearchResponse)connection.SendRequest(new SearchRequest("", "(objectClass=*)",
             SearchScope.Base, "defaultNamingContext", "configurationNamingContext"));

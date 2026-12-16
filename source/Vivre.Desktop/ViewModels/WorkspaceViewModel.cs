@@ -1206,8 +1206,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             case nameof(Computer.RequiresStagedPatching):
                 OnPropertyChanged(nameof(HasStagedServer2016));
                 OnPropertyChanged(nameof(CuTargetSummary));
-                OnPropertyChanged(nameof(CuLaneSummary));
-                OnPropertyChanged(nameof(CuLaneNextStep));
+                OnPropertyChanged(nameof(CuLane));
                 break;
         }
     }
@@ -1299,8 +1298,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         OnPropertyChanged(nameof(RebootNeededCount));
         OnPropertyChanged(nameof(HasRebootNeeded));
         OnPropertyChanged(nameof(RebootNeededText));
-        OnPropertyChanged(nameof(CuLaneSummary));
-        OnPropertyChanged(nameof(CuLaneNextStep));
+        OnPropertyChanged(nameof(CuLane));
         // The 2016 chip just vanished — never leave its (now-invisible) filter active hiding every row.
         if (!HasServer2016 && ActiveFilter == RowFilter.Server2016) { ActiveFilter = RowFilter.All; }
         RaiseFleetChanged();
@@ -3858,15 +3856,12 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         _cuConfigured = ReadCuConfigured();
         OnPropertyChanged(nameof(MonthlyCuDisplay));
         OnPropertyChanged(nameof(LcuPackagesFolder));
-        OnPropertyChanged(nameof(CuLaneSummary));
-        OnPropertyChanged(nameof(CuLaneNextStep));
+        OnPropertyChanged(nameof(CuLane));
     }
 
-    /// <summary>2016 bar step tracker line (<see cref="CuLaneProgress.Summary"/>). Display only.</summary>
-    public string CuLaneSummary => CuLaneProgress.From(CuConfigured, Computers).Summary;
-
-    /// <summary>2016 bar "Next:" sentence (<see cref="CuLaneProgress.NextStep"/>). Display only.</summary>
-    public string CuLaneNextStep => CuLaneProgress.From(CuConfigured, Computers).NextStep;
+    /// <summary>2016 bar step tracker. The view binds <c>CuLane.Summary</c> and <c>CuLane.NextStep</c>, so one change
+    /// notification walks the fleet once instead of once per text line. Display only.</summary>
+    public CuLaneProgress CuLane => CuLaneProgress.From(CuConfigured, Computers);
 
     /// <summary>The rows the banner's "Select them" selects. Selection only — never a reboot.</summary>
     public IReadOnlyList<Computer> RebootNeededRows() => RebootVerifyMenu.RebootNeeded(Computers);

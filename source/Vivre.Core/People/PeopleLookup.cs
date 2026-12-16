@@ -15,8 +15,7 @@ public static class PeopleInput
     public static string[] Parse(string text) => text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
         .Select(s => s.Trim()).Where(s => s.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-    public static string EscapeLdap(string text) => text.Replace("\\", "\\5c").Replace("*", "\\2a")
-        .Replace("(", "\\28").Replace(")", "\\29").Replace("\0", "\\00");
+    public static string EscapeLdap(string text) => Vivre.Core.Remoting.AdLdap.EscapeFilterValue(text);
 
     public static string ExactFilter(string input)
     {

@@ -569,10 +569,10 @@
                          TextBlock.Text bindings, explicit OneWay (never a Run.Text — see panel spec). -->
                     <TextBlock FontSize="12" Margin="0,0,0,2" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                               Text="{Binding CuLaneSummary, Mode=OneWay}" />
+                               Text="{Binding CuLane.Summary, Mode=OneWay}" />
                     <TextBlock FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6" TextWrapping="Wrap"
                                Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                               Text="{Binding CuLaneNextStep, Mode=OneWay}" />
+                               Text="{Binding CuLane.NextStep, Mode=OneWay}" />
                     <!-- The four actions -->
                     <WrapPanel Orientation="Horizontal">
                         <ui:Button Content="Clean up"
