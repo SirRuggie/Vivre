@@ -185,7 +185,11 @@ public partial class PeopleView : UserControl, IDisposable
     }
     private void OnSkip(object sender, RoutedEventArgs e) => Model.Skip();
     private void OnCloseReview(object sender, RoutedEventArgs e) => Model.CloseReview();
-    private void OnCopyResolved(object sender, RoutedEventArgs e) => CopyEmails(Model.Rows.ToArray());
+    private void OnCopyResolved(object sender, RoutedEventArgs e)
+    {
+        if (!Model.CanCopyResolved) return; // re-check at click: a lookup may have started since the button rendered
+        CopyEmails(Model.Rows.ToArray());
+    }
     private void CopyEmails(PersonLookupRow[] rows)
     {
         var emails = PeopleViewModel.Emails(rows);

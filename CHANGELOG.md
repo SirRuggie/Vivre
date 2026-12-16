@@ -13,6 +13,7 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- **People: Copy all resolved emails waits for the lookup to finish.** It is greyed out while entries are being added or looked up, so a partial list can't be copied as if complete (it used to count not-yet-checked entries as unresolved). Once finished it works as before, with unresolved entries left out.
 - **Connecting to an RDP host that is already open switches to its tab.** Before, it opened a second tab whose login usually took over and dropped the first session.
 - **Remove offline shows its count and keeps rows still in use.** Actions ▸ Remove offline (N) — all in tab now says how many rows it will remove and is greyed out at zero. Offline rows that a running operation still owns (mid-reboot, mid-install, client action) are kept, and the Activity line says how many.
 - **Removed the always-empty Done chip from Health tabs.** It filtered on patch status, which only Patching tabs set, so it never matched anything on Health. It stays on Patching tabs as Up to date; Help now points there.
