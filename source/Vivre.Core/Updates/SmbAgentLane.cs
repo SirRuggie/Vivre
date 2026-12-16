@@ -323,8 +323,10 @@ public sealed class SmbAgentLane : ISmbAgentLane
     {
         HostPatchStatus last = new(PatchPhase.Scanning, "Working…");
         long position = 0;
-        DateTime startedUtc = DateTime.UtcNow;
-        DateTime lastActivityUtc = startedUtc;
+        // Monotonic Stopwatch timestamps, not the wall clock: a clock step on this machine (VM resume, NTP) must never
+        // read as silence and fail — then stop the agent service of — a healthy install.
+        long startedAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        long lastActivityAt = startedAt;
         bool progressSeen = false;
         bool terminal = false;
 
@@ -335,7 +337,7 @@ public sealed class SmbAgentLane : ISmbAgentLane
 
             foreach (string line in ReadNewLines(uncProgress, ref position))
             {
-                lastActivityUtc = DateTime.UtcNow;
+                lastActivityAt = System.Diagnostics.Stopwatch.GetTimestamp();
 
                 // Heartbeat proves the agent is alive but must not change the displayed phase. (The agent's
                 // serializer always emits compact JSON, so only the compact form is checked — matching the
@@ -397,7 +399,7 @@ public sealed class SmbAgentLane : ISmbAgentLane
             }
 
             // No progress file ever appeared within the startup grace — the agent never got going.
-            if (!progressSeen && DateTime.UtcNow - startedUtc > _startupGrace)
+            if (!progressSeen && System.Diagnostics.Stopwatch.GetElapsedTime(startedAt) > _startupGrace)
             {
                 last = HostPatchStatus.Failed(
                     $"The update agent on {host} did not start within {_startupGrace.TotalMinutes:N0} minutes.");
@@ -406,7 +408,7 @@ public sealed class SmbAgentLane : ISmbAgentLane
             }
 
             // Total silence (no progress AND no heartbeat) past the no-response window — dead or hung.
-            if (DateTime.UtcNow - lastActivityUtc > options.NoResponseTimeout)
+            if (System.Diagnostics.Stopwatch.GetElapsedTime(lastActivityAt) > options.NoResponseTimeout)
             {
                 last = HostPatchStatus.Failed(
                     $"No response from {host} for {options.NoResponseTimeout.TotalSeconds:N0}s — the update agent stopped sending progress (it appears dead or hung). Re-scan once it's back.");
@@ -432,8 +434,8 @@ public sealed class SmbAgentLane : ISmbAgentLane
             service.TryStop();
 
             // Wait (bounded) for the process to exit so the EXE unlocks before we delete the files.
-            DateTime deadline = DateTime.UtcNow.AddSeconds(10);
-            while (DateTime.UtcNow < deadline)
+            long teardownStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+            while (System.Diagnostics.Stopwatch.GetElapsedTime(teardownStarted) < TimeSpan.FromSeconds(10))
             {
                 RemoteServiceState state = service.Query();
                 if (state is RemoteServiceState.Stopped or RemoteServiceState.Unknown)

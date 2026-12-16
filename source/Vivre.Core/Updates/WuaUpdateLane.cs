@@ -240,7 +240,9 @@ public sealed class WuaUpdateLane
         // heartbeat — for NoResponseTimeout means the session is dead/hung (e.g. a silently-dropped
         // connection the SDK never threw on). We cancel + report that, while a genuinely slow update
         // keeps heartbeating and is never flagged. lastLineTicks is bumped on EVERY received line.
-        long[] lastLineTicks = [DateTime.UtcNow.Ticks];
+        // Monotonic Stopwatch timestamps, not the wall clock: a VM resume or NTP step on THIS machine must never
+        // read as minutes of silence and fail a healthy install (same clock-immunity rule as the reboot monitor).
+        long[] lastLineTicks = [System.Diagnostics.Stopwatch.GetTimestamp()];
         bool watchdogStale = false;
         using var watchdogCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
@@ -251,8 +253,8 @@ public sealed class WuaUpdateLane
                 while (!watchdogCts.IsCancellationRequested)
                 {
                     await Task.Delay(_watchdogPollInterval, watchdogCts.Token).ConfigureAwait(false);
-                    long idle = DateTime.UtcNow.Ticks - System.Threading.Interlocked.Read(ref lastLineTicks[0]);
-                    if (idle > options.NoResponseTimeout.Ticks)
+                    TimeSpan idle = System.Diagnostics.Stopwatch.GetElapsedTime(System.Threading.Interlocked.Read(ref lastLineTicks[0]));
+                    if (idle > options.NoResponseTimeout)
                     {
                         watchdogStale = true;
                         watchdogCts.Cancel(); // stops the streaming pipeline → surfaces as OperationCanceled
@@ -281,7 +283,7 @@ public sealed class WuaUpdateLane
                     }
 
                     // Any line — progress OR heartbeat — proves the session is alive; reset the watchdog.
-                    System.Threading.Interlocked.Exchange(ref lastLineTicks[0], DateTime.UtcNow.Ticks);
+                    System.Threading.Interlocked.Exchange(ref lastLineTicks[0], System.Diagnostics.Stopwatch.GetTimestamp());
 
                     // Heartbeat lines keep the channel visibly alive during long sync-mode
                     // downloads but must NOT change the UI phase (Heartbeat would otherwise
