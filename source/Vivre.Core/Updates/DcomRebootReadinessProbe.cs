@@ -1,6 +1,8 @@
 using Microsoft.Management.Infrastructure;
 using Microsoft.Management.Infrastructure.Options;
 
+using Vivre.Core.Remoting;
+
 namespace Vivre.Core.Updates;
 
 /// <inheritdoc cref="IRebootReadinessProbe"/>
@@ -29,9 +31,6 @@ namespace Vivre.Core.Updates;
 public sealed class DcomRebootReadinessProbe : IRebootReadinessProbe
 {
     private static readonly TimeSpan CimTimeout = TimeSpan.FromSeconds(8);
-
-    /// <summary>HKEY_LOCAL_MACHINE hive constant for StdRegProv calls.</summary>
-    private const uint HklmHive = 0x80000002;
 
     /// <summary>CBS key whose mere existence signals that an update is staged and waiting for a reboot
     /// to commit. We only need to know it's there — EnumKey ReturnValue 0 = present.</summary>
@@ -92,7 +91,7 @@ public sealed class DcomRebootReadinessProbe : IRebootReadinessProbe
             // Signal 3: CBS RebootPending key must exist — something is actually staged. Read the raw
             // StdRegProv EnumKey ReturnValue and classify it three-way (0 = present, 2 = absent, anything
             // else = unreadable) so an ACCESS-DENIED (rv=5) never masquerades as "nothing staged".
-            uint? rebootPendingRv = EnumKeyReturnValue(session, cimOptions, RebootPendingKey);
+            uint? rebootPendingRv = StdRegProvReader.EnumKeyReturnValue(session, cimOptions, RebootPendingKey);
             RebootReadinessKind? cbsVerdict = ClassifyRebootPendingRv(rebootPendingRv);
             if (cbsVerdict == RebootReadinessKind.NothingStaged)
             {
@@ -151,38 +150,6 @@ public sealed class DcomRebootReadinessProbe : IRebootReadinessProbe
         }
 
         return false;
-    }
-
-    /// <summary>Invokes <c>StdRegProv.EnumKey</c> on <paramref name="subKey"/> under HKLM and returns its raw
-    /// <c>ReturnValue</c> (a Win32 code): 0 = key present, 2 = key absent (ERROR_FILE_NOT_FOUND), 5 = access
-    /// denied, etc. Returns <see langword="null"/> when the ReturnValue itself is missing/unconvertible. This
-    /// method only READS — the three-way meaning is applied by <see cref="ClassifyRebootPendingRv"/>.</summary>
-    private static uint? EnumKeyReturnValue(CimSession session, CimOperationOptions cimOptions, string subKey)
-    {
-        using var inParams = new CimMethodParametersCollection
-        {
-            CimMethodParameter.Create("hDefKey", HklmHive, CimType.UInt32, CimFlags.In),
-            CimMethodParameter.Create("sSubKeyName", subKey, CimType.String, CimFlags.In),
-        };
-
-        using CimMethodResult result = session.InvokeMethod(
-            @"root\cimv2", "StdRegProv", "EnumKey", inParams, cimOptions);
-
-        object? rv = result.ReturnValue?.Value;
-        if (rv is null)
-        {
-            return null;
-        }
-
-        try
-        {
-            return Convert.ToUInt32(rv);
-        }
-        catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
-        {
-            // An unconvertible ReturnValue is "unknown" — never mistaken for 0 (present) or 2 (absent).
-            return null;
-        }
     }
 
     /// <summary>

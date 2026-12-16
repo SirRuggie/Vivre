@@ -8,6 +8,8 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- **The DCOM vitals check no longer reads "access denied" as "no reboot pending".** On boxes checked over DCOM, a refused registry read used to count as the reboot key being absent, so the Reboot column could say No when the truth was unknown. Only a definite "not found" now counts as not pending.
+
 - **Cross-Domain RDP problems are now visible on the RDP page.** A host with no server address, an unreadable or missing saved login, or a failed save used to appear only in the Activity log, which the RDP section doesn't show, so Connect or Save seemed to do nothing. A problem bar above the host list now shows the latest one; close it with its ✕, and it clears when a session opens.
 
 - **"Restart - if reboot pending" no longer reboots machines the grid shows as not pending.** The bundled script counted pending file renames, which Vivre's Reboot column deliberately ignores because they over-report on long-uptime servers. It now uses the same signals as the grid (CBS, Windows Update, ConfigMgr). "Why is a reboot pending" shows file renames as information only.

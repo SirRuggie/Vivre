@@ -1,6 +1,8 @@
 using Microsoft.Management.Infrastructure;
 using Microsoft.Management.Infrastructure.Options;
 
+using Vivre.Core.Remoting;
+
 namespace Vivre.Core.Vitals;
 
 /// <inheritdoc cref="IDcomVitalsReader"/>
@@ -20,7 +22,6 @@ public sealed class DcomVitalsProbe : IDcomVitalsReader
     private static readonly TimeSpan CimTimeout = TimeSpan.FromSeconds(8);
 
     // HKEY_LOCAL_MACHINE hive constant used by StdRegProv key-existence checks.
-    private const uint HklmHive = 0x80000002;
 
     public Task<MachineVitals> ReadAsync(string host, CancellationToken cancellationToken = default)
     {
@@ -202,16 +203,9 @@ public sealed class DcomVitalsProbe : IDcomVitalsReader
         bool? cbsReboot = null;
         try
         {
-            // StdRegProv EnumKey: ReturnValue 0 means the key exists.
-            using var inParams = new CimMethodParametersCollection();
-            inParams.Add(CimMethodParameter.Create("hDefKey", HklmHive, CimType.UInt32, CimFlags.In));
-            inParams.Add(CimMethodParameter.Create("sSubKeyName",
-                @"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending",
-                CimType.String, CimFlags.In));
-
-            using var cbsResult = session.InvokeMethod(@"root\cimv2", "StdRegProv", "EnumKey", inParams, cimOptions);
-            object? rv = cbsResult.ReturnValue?.Value;
-            cbsReboot = rv is not null && Convert.ToUInt32(rv) == 0;
+            // 0 = present, 2 = absent; access denied (5) or any other code stays unknown (null) — never "not pending".
+            cbsReboot = StdRegProvReader.KeyPresence(StdRegProvReader.EnumKeyReturnValue(session, cimOptions,
+                @"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending"));
         }
         catch (OperationCanceledException)
         {
@@ -225,15 +219,9 @@ public sealed class DcomVitalsProbe : IDcomVitalsReader
         bool? wuReboot = null;
         try
         {
-            using var inParams = new CimMethodParametersCollection();
-            inParams.Add(CimMethodParameter.Create("hDefKey", HklmHive, CimType.UInt32, CimFlags.In));
-            inParams.Add(CimMethodParameter.Create("sSubKeyName",
-                @"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired",
-                CimType.String, CimFlags.In));
-
-            using var wuResult = session.InvokeMethod(@"root\cimv2", "StdRegProv", "EnumKey", inParams, cimOptions);
-            object? rv = wuResult.ReturnValue?.Value;
-            wuReboot = rv is not null && Convert.ToUInt32(rv) == 0;
+            // 0 = present, 2 = absent; access denied (5) or any other code stays unknown (null) — never "not pending".
+            wuReboot = StdRegProvReader.KeyPresence(StdRegProvReader.EnumKeyReturnValue(session, cimOptions,
+                @"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"));
         }
         catch (OperationCanceledException)
         {
