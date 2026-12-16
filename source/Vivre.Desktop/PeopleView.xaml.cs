@@ -275,7 +275,7 @@ public partial class PeopleView : UserControl, IDisposable
             item.Click += (_, _) => action(); menu.Items.Add(item);
         }
         Add("Review/change match...", () => { Model.StartReview(rows[0]); RevealReview(); }, rows.Length == 1 && rows[0].Candidates.Count > 0);
-        Add("Edit entry and retry...", () => Edit(rows[0]), rows.Length == 1 && !Model.CanStop);
+        Add("Edit entry and retry...", () => EditAsync(rows[0]).Forget(null, "Edit lookup entry"), rows.Length == 1 && !Model.CanStop);
         menu.Items.Add(new Separator());
         string scope = $"selected ({rows.Length})";
         Add($"Copy names - {scope}", () => CopyField(rows, r => r.MatchedName), rows.Length > 0);
@@ -299,7 +299,7 @@ public partial class PeopleView : UserControl, IDisposable
         var values = rows.Where(r => r.Person is not null).Select(field).Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
         if (CopyText(string.Join(Environment.NewLine, values))) Model.Message = $"{values.Length} values copied from {rows.Length} selected entries.";
     }
-    private async void Edit(PersonLookupRow row)
+    private async Task EditAsync(PersonLookupRow row)
     {
         var dialog = new TextPromptWindow("Edit lookup entry", "Name, username, or email:", row.Input)
         { Owner = Window.GetWindow(this), AcceptText = "Look up" };

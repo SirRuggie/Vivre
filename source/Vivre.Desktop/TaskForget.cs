@@ -10,15 +10,10 @@ namespace Vivre.Desktop;
 internal static class TaskForget
 {
     /// <summary>Lets <paramref name="task"/> run on; if it faults, logs "<paramref name="what"/> failed unexpectedly".
-    /// With no log available the fault is left unobserved so the app-wide UnobservedTaskException handler still
-    /// records it.</summary>
+    /// With no log available the fault is re-raised on the UI dispatcher, where the app-wide
+    /// DispatcherUnhandledException handler logs it — the same place an <c>async void</c> method's fault lands.</summary>
     public static void Forget(this Task task, IActivityLog? log, string what)
     {
-        if (log is null)
-        {
-            return;
-        }
-
         task.ContinueWith(
             t => Report(t, log, what),
             CancellationToken.None,
@@ -26,7 +21,7 @@ internal static class TaskForget
             TaskScheduler.Default);
     }
 
-    private static void Report(Task task, IActivityLog log, string what)
+    private static void Report(Task task, IActivityLog? log, string what)
     {
         if (!task.IsFaulted || task.Exception is not { } aggregate)
         {
@@ -39,6 +34,14 @@ internal static class TaskForget
             return;
         }
 
-        log.ErrorWithDetail(null, $"{what} failed unexpectedly: {ex.Message}", ex);
+        if (log is not null)
+        {
+            log.ErrorWithDetail(null, $"{what} failed unexpectedly: {ex.Message}", ex);
+            return;
+        }
+
+        // No log: hand it to the global dispatcher handler rather than leave it unobserved until a GC.
+        var captured = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex);
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke((Action)(() => captured.Throw()));
     }
 }

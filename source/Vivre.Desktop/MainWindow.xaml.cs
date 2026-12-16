@@ -1273,7 +1273,7 @@ public partial class MainWindow : FluentWindow
     private void OnCloseTabKey(object sender, ExecutedRoutedEventArgs e)
     {
         if (ComputersSection.Visibility != Visibility.Visible) return;
-        if (Shell?.SelectedTab is { } tab) CloseTabWithGuard(tab);
+        if (Shell?.SelectedTab is { } tab) CloseTabWithGuardAsync(tab).Forget(Log, "Close tab");
     }
 
     /// <summary>Returns the active section's tab collection.</summary>
@@ -1362,10 +1362,10 @@ public partial class MainWindow : FluentWindow
 
     private void OnCloseTab(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: WorkspaceViewModel tab }) CloseTabWithGuard(tab);
+        if (sender is FrameworkElement { DataContext: WorkspaceViewModel tab }) CloseTabWithGuardAsync(tab).Forget(Log, "Close tab");
     }
 
-    private async void CloseTabWithGuard(WorkspaceViewModel tab)
+    private async Task CloseTabWithGuardAsync(WorkspaceViewModel tab)
     {
         if (tab.HasWork)
         {
@@ -1381,7 +1381,7 @@ public partial class MainWindow : FluentWindow
     {
         if (ActiveTabs is { } tabs && sender is FrameworkElement { DataContext: WorkspaceViewModel keep })
         {
-            CloseTabs([.. tabs.Where(t => t != keep)]);
+            CloseTabsAsync([.. tabs.Where(t => t != keep)]).Forget(Log, "Close tabs");
         }
     }
 
@@ -1390,7 +1390,7 @@ public partial class MainWindow : FluentWindow
         if (ActiveTabs is { } tabs && sender is FrameworkElement { DataContext: WorkspaceViewModel anchor })
         {
             int index = tabs.IndexOf(anchor);
-            if (index >= 0) CloseTabs([.. tabs.Skip(index + 1)]);
+            if (index >= 0) CloseTabsAsync([.. tabs.Skip(index + 1)]).Forget(Log, "Close tabs");
         }
     }
 
@@ -1398,11 +1398,11 @@ public partial class MainWindow : FluentWindow
     {
         if (ActiveTabs is { } tabs)
         {
-            CloseTabs([.. tabs]);
+            CloseTabsAsync([.. tabs]).Forget(Log, "Close tabs");
         }
     }
 
-    private async void CloseTabs(IReadOnlyList<WorkspaceViewModel> tabs)
+    private async Task CloseTabsAsync(IReadOnlyList<WorkspaceViewModel> tabs)
     {
         if (Shell is not { } shell || tabs.Count == 0) return;
 
@@ -1429,7 +1429,7 @@ public partial class MainWindow : FluentWindow
         if (e.ChangedButton == MouseButton.Middle
             && sender is FrameworkElement { DataContext: WorkspaceViewModel tab })
         {
-            CloseTabWithGuard(tab);
+            CloseTabWithGuardAsync(tab).Forget(Log, "Close tab");
             e.Handled = true;
         }
     }
@@ -1582,7 +1582,7 @@ public partial class MainWindow : FluentWindow
         if (deleteMenu is not null)
         {
             deleteMenu.Items.Clear();
-            AddOrganizedListItems(deleteMenu, lists, folders, name => { if (vm is not null) ConfirmDeleteList(vm, name); });
+            AddOrganizedListItems(deleteMenu, lists, folders, name => { if (vm is not null) ConfirmDeleteListAsync(vm, name).Forget(Log, "Delete list"); });
         }
         if (cm.Items.OfType<MenuItem>().FirstOrDefault(i => i.Tag is "OrganizeLists") is { } organizeMenu)
         {
@@ -1965,7 +1965,7 @@ public partial class MainWindow : FluentWindow
         return dialog;
     }
 
-    private async void ConfirmDeleteList(WorkspaceViewModel vm, string name)
+    private async Task ConfirmDeleteListAsync(WorkspaceViewModel vm, string name)
     {
         try
         {
