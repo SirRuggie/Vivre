@@ -4,7 +4,8 @@ using Xunit;
 namespace Vivre.Core.Tests.Guards;
 
 /// <summary>
-/// Pins the per-host timeout of the long-running agent sweeps in <c>WorkspaceViewModel.cs</c>. Install,
+/// Pins the per-host timeout of the long-running agent sweeps in <c>WorkspaceViewModel.cs</c> and its partial-class
+/// parts (<c>WorkspaceViewModel.*.cs</c>). Install,
 /// Uninstall, 2016 Install CU and 2016 Clean up must pass <c>Timeout.InfiniteTimeSpan</c> to
 /// <c>RunPatchSweepAsync</c>; otherwise they fall back to the 3-hour <c>PatchOptions.PerHostTimeout</c>, which
 /// stops the agent mid-operation and leaves the box's outcome unknown. Their safety net is the lane's silence
@@ -125,6 +126,10 @@ public class PatchSweepTimeoutGateTests
             $"Could not find '{RepoMarker}' walking up from '{AppContext.BaseDirectory}'; this test scanned nothing.");
         string path = Path.Combine(root!, ViewModelPath.Replace('/', Path.DirectorySeparatorChar));
         Assert.True(File.Exists(path), $"Missing '{path}'; this test scanned nothing.");
-        return File.ReadAllText(path);
+
+        // WorkspaceViewModel is a partial class split by job across WorkspaceViewModel.*.cs (R10 step 1), so scan
+        // the main file plus every part; the per-label "found" assertions still refuse an empty scan.
+        string[] parts = Directory.GetFiles(Path.GetDirectoryName(path)!, "WorkspaceViewModel.*.cs");
+        return string.Join("\n", new[] { path }.Concat(parts.Order(StringComparer.Ordinal)).Select(File.ReadAllText));
     }
 }
