@@ -4,7 +4,7 @@ Reconciled **2026-10-20** against release **1.20.0**, source baseline `5c56ea3`,
 
 The [UI/UX checklist](vivre-ui-ux-backlog.md) holds individual U decisions. The [release ledger](cu-transfer-load-validation.md) identifies the current released source and packaging limits. The previous tracker is preserved verbatim in the [dated snapshot](vivre-backlog-snapshot-2026-10-20.md); frozen findings and historical test results remain unchanged.
 
-**Current release 1.21.2 (2026-12-15):** Server 2016 CU copy shows per-step progress and bypasses the file cache. The APVHOP 2016-run freeze was SentinelOne, repaired by the operator.
+**Current release 1.22.0 (2026-12-15):** Reboot & verify buttons show how many selected machines they act on, e.g. "Reboot & verify (1)…". The confirm dialog stays count-only.
 **Release 1.21.1 (2026-12-15):** fixes duplicate Server 2016 CU dialogs from repeated Install clicks (one decision per tab, visible build-check bar).
 
 **Release 1.21.0 (2026-12-15):** clearer Server 2016 CU lane and reboot steps — one name per step (Reboot & verify), a reboot-needed banner in every Patching view, a 2016 bar step tracker and numbered Help steps — plus the CU file-transfer setting below. Built and tested on Linux only; the Windows render check of the banner and 2016 bar is pending.
