@@ -11,7 +11,7 @@ public sealed class StagingPublicationIntegrationTests : IDisposable
 
     public StagingPublicationIntegrationTests() => Directory.CreateDirectory(_root);
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_archive_chunks_publish_verified_file_over_previous_package()
     {
         string source = Path.Combine(_root, "source.bin");
@@ -28,7 +28,7 @@ public sealed class StagingPublicationIntegrationTests : IDisposable
         Assert.False(File.Exists(plan.Stage));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_truncated_archive_fails_hash_and_preserves_previous_package()
     {
         string source = Path.Combine(_root, "source.bin");
@@ -46,7 +46,7 @@ public sealed class StagingPublicationIntegrationTests : IDisposable
         Assert.False(File.Exists(plan.Stage));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_smb_script_uses_bound_manifest_and_reports_confirmed_cleanup()
     {
         string source = Path.Combine(_root, "bound-source.txt");
@@ -61,7 +61,7 @@ public sealed class StagingPublicationIntegrationTests : IDisposable
         Assert.Equal("new package", File.ReadAllText(target));
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Actual_ps51_large_manifest_chunks_are_verified_before_publication(bool corruptManifest)

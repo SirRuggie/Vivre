@@ -178,7 +178,7 @@ public class RemediationServiceTests
         Assert.DoesNotContain("UnauthorizedAccessException", script);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Cleanup_script_runs_only_in_disposable_fixture_and_preserves_nested_protected_path()
     {
         string root = Path.Combine(Path.GetTempPath(), $"VivreCleanupTest_{Guid.NewGuid():N}");
@@ -224,7 +224,7 @@ public class RemediationServiceTests
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public void Cleanup_script_restores_service_that_fixture_reports_as_initially_running()
     {
         string root = Path.Combine(Path.GetTempPath(), $"VivreCleanupServiceTest_{Guid.NewGuid():N}");
@@ -270,7 +270,7 @@ public class RemediationServiceTests
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public void Cleanup_script_marks_host_unsafe_when_fixture_service_recovery_fails()
     {
         string root = Path.Combine(Path.GetTempPath(), $"VivreCleanupRecoveryFail_{Guid.NewGuid():N}");
@@ -313,7 +313,7 @@ public class RemediationServiceTests
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Cleanup_script_parses_and_runs_under_windows_powershell_51_fixture()
     {
         string root = Path.Combine(Path.GetTempPath(), $"VivreCleanupPs51_{Guid.NewGuid():N}");
@@ -371,7 +371,7 @@ public class RemediationServiceTests
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public void Cleanup_script_skips_sharing_violation_reports_access_denied_and_marks_measurement_unavailable()
     {
         string root = Path.Combine(Path.GetTempPath(), $"VivreCleanupErrors_{Guid.NewGuid():N}");
@@ -422,7 +422,7 @@ public class RemediationServiceTests
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public void Cleanup_script_restores_after_stop_succeeds_but_followup_service_query_fails()
     {
         string root = Path.Combine(Path.GetTempPath(), $"VivreCleanupStopQuery_{Guid.NewGuid():N}");

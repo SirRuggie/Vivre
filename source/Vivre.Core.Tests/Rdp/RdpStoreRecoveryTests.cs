@@ -96,7 +96,7 @@ public sealed class RdpStoreRecoveryTests : IDisposable
         Assert.Equal("old", store.Load().Root.Hosts.Single().Name);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Locked_primary_replacement_failure_preserves_primary_backup_cache_and_cleans_own_temp()
     {
         string path = Path.Combine(_dir, "locked-host.json");
@@ -153,7 +153,7 @@ public sealed class RdpStoreRecoveryTests : IDisposable
         Assert.Equal(original, File.ReadAllText(path));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Credential_backup_is_encrypted_and_recovers_without_plaintext()
     {
         string path = Path.Combine(_dir, "credentials.json");
@@ -169,7 +169,7 @@ public sealed class RdpStoreRecoveryTests : IDisposable
         Assert.Contains("encrypted", recovered.RecoveryMessage);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Base64_but_invalid_dpapi_primary_recovers_and_preserves_decryptable_backup()
     {
         string path = Path.Combine(_dir, "dpapi-corrupt.json");
@@ -189,7 +189,7 @@ public sealed class RdpStoreRecoveryTests : IDisposable
         Assert.Equal("good-password", new RdpCredentialStore(path + ".bak").GetPassword(id));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Failed_credential_save_rolls_back_cache_and_disk()
     {
         string path = Path.Combine(_dir, "credential-write-failure.json");
@@ -203,7 +203,7 @@ public sealed class RdpStoreRecoveryTests : IDisposable
         Assert.Equal("old-user", new RdpCredentialStore(path).Get(id)!.UserName);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Credential_get_returns_detached_snapshot()
     {
         string path = Path.Combine(_dir, "credential-alias.json");

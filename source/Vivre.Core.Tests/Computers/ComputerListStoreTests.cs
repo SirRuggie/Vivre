@@ -93,7 +93,7 @@ public class ComputerListStoreTests : IDisposable
         Assert.Equal(names.Length, Directory.GetFiles(_dir).Count(p => p.EndsWith(".txt") || p.EndsWith(".vlist")));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Existing_list_requires_explicit_overwrite_including_case_aliases()
     {
         var store = new ComputerListStore(_dir);
@@ -194,7 +194,7 @@ public class ComputerListStoreTests : IDisposable
         Assert.Equal(["DUMMY"], store.LoadRequired("Saved"));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Recovery_rejects_linked_archive_folder()
     {
         var store = new ComputerListStore(_dir);

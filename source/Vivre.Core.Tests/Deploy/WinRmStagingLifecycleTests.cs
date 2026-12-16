@@ -24,7 +24,7 @@ public sealed class WinRmStagingLifecycleTests : IDisposable
         _registryPath = Path.Combine(_root, "protected.json");
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Success_runs_all_transfer_phases_and_completes_journal()
     {
         var host = new LifecycleHost(_ => Ack());
@@ -36,7 +36,7 @@ public sealed class WinRmStagingLifecycleTests : IDisposable
         Assert.Empty(PendingRecords());
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Large_manifest_uses_bounded_commands_and_cleanup_retires_only_transfer_paths()
     {
         string folder = Path.Combine(_root, "many-files"); Directory.CreateDirectory(folder);
@@ -56,7 +56,7 @@ public sealed class WinRmStagingLifecycleTests : IDisposable
         Assert.Contains(paths, p => p.Contains(".vivre-backup-"));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Missing_chunk_ack_prevents_publication_and_still_cleans_up()
     {
         var host = new LifecycleHost(phase => phase == "chunk" ? Empty() : Ack());
@@ -70,7 +70,7 @@ public sealed class WinRmStagingLifecycleTests : IDisposable
         Assert.Empty(PendingRecords());
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Missing_initialize_ack_with_absent_cleanup_retains_journal_for_manual_verification()
     {
         var host = new LifecycleHost(phase => phase switch
@@ -89,7 +89,7 @@ public sealed class WinRmStagingLifecycleTests : IDisposable
         Assert.Single(PendingRecords());
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Cancellation_during_chunk_runs_non_cancelled_cleanup_and_completes_journal()
     {
         using var cancellation = new CancellationTokenSource();
@@ -112,7 +112,7 @@ public sealed class WinRmStagingLifecycleTests : IDisposable
         Assert.Empty(PendingRecords());
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Caller_cancellation_during_unfinished_initialize_returns_promptly_without_cleanup()
     {
         using var cancellation = new CancellationTokenSource();
@@ -143,7 +143,7 @@ public sealed class WinRmStagingLifecycleTests : IDisposable
         await lateInitialize.Task;
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Unreachable_cleanup_remains_durable_and_is_retried_before_next_smb_success()
     {
         var first = new LifecycleHost(phase => phase == "cleanup"
@@ -164,7 +164,7 @@ public sealed class WinRmStagingLifecycleTests : IDisposable
         Assert.Empty(PendingRecords());
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Cleanup_transport_ignoring_cancellation_is_bounded_and_remains_pending()
     {
         var lateCleanup = new TaskCompletionSource<PSExecutionResult>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -187,7 +187,7 @@ public sealed class WinRmStagingLifecycleTests : IDisposable
         await lateCleanup.Task;
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Active_journal_lease_is_not_retried_or_deleted()
     {
         var journal = new StagingTransferJournal(_journalPath);
@@ -202,7 +202,7 @@ public sealed class WinRmStagingLifecycleTests : IDisposable
         Assert.True(File.Exists(record));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Unknown_publication_response_reports_recovery_locations_and_cleans_transfer()
     {
         var host = new LifecycleHost(phase => phase == "publication" ? Empty() : Ack());

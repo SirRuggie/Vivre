@@ -13,7 +13,7 @@ public sealed class StagingTransferScriptTests : IDisposable
 
     public StagingTransferScriptTests() => Directory.CreateDirectory(_root);
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_initializes_and_appends_only_at_exact_offset()
     {
         string directory = TransferDirectory();
@@ -30,7 +30,7 @@ public sealed class StagingTransferScriptTests : IDisposable
         Assert.Equal(new byte[] { 1, 2, 3, 4, 5 }, File.ReadAllBytes(Path.Combine(directory, "payload.zip")));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_refuses_wrong_owner_and_preserves_payload()
     {
         string directory = TransferDirectory();
@@ -45,7 +45,7 @@ public sealed class StagingTransferScriptTests : IDisposable
         Assert.True(File.Exists(Path.Combine(directory, "owner.json")));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_cleanup_refuses_busy_lock_then_removes_only_owned_directory()
     {
         string directory = TransferDirectory();
@@ -66,7 +66,7 @@ public sealed class StagingTransferScriptTests : IDisposable
         Assert.True(missing.RootElement.GetProperty("absent").GetBoolean());
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_cleanup_preserves_unknown_file_and_reports_pending()
     {
         string directory = TransferDirectory();
@@ -82,7 +82,7 @@ public sealed class StagingTransferScriptTests : IDisposable
         Assert.True(File.Exists(Path.Combine(directory, "owner.json")));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_publication_holds_lock_and_surfaces_corrupt_zip_failure()
     {
         string directory = TransferDirectory();
@@ -101,7 +101,7 @@ public sealed class StagingTransferScriptTests : IDisposable
         Assert.True(File.Exists(Path.Combine(directory, "payload.zip")));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_refuses_reparse_transfer_path()
     {
         string realParent = Path.Combine(_root, "real");
@@ -123,7 +123,7 @@ public sealed class StagingTransferScriptTests : IDisposable
         }
     }
 
-    [Vivre.Core.Tests.IO.FileSymlinkTheory]
+    [Vivre.Core.Tests.IO.FileSymlinkTheory(RequiresWindows = true)]
     [InlineData("owner.json", false)]
     [InlineData("transfer.lock", false)]
     [InlineData("payload.zip", true)]
@@ -147,7 +147,7 @@ public sealed class StagingTransferScriptTests : IDisposable
         Assert.Equal("outside", File.ReadAllText(outside));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_cleanup_resumes_partially_deleted_owned_tombstone()
     {
         string directory = TransferDirectory();
@@ -164,7 +164,7 @@ public sealed class StagingTransferScriptTests : IDisposable
         Assert.False(Directory.Exists(tombstone));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_cleanup_recovers_deterministic_initializer_directory()
     {
         string directory = TransferDirectory();
@@ -177,7 +177,7 @@ public sealed class StagingTransferScriptTests : IDisposable
         Assert.False(Directory.Exists(initial));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_initializer_refuses_existing_owned_initializer_without_modifying_it()
     {
         string directory = TransferDirectory();
@@ -192,7 +192,7 @@ public sealed class StagingTransferScriptTests : IDisposable
         Assert.Equal("keep", File.ReadAllText(sentinel));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Actual_ps51_cleanup_refuses_when_live_and_tombstone_both_exist()
     {
         string directory = TransferDirectory();

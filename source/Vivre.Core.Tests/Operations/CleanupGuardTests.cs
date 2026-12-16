@@ -64,7 +64,7 @@ public sealed class CleanupGuardTests : IDisposable
         Assert.True(otherHost.Acquired);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Custom_paths_survive_new_registry_instance_and_drive_root_is_not_made_relative()
     {
         var first = new ProtectedStagingPathRegistry(RegistryPath);
@@ -75,7 +75,7 @@ public sealed class CleanupGuardTests : IDisposable
         Assert.Contains(@"D:\", reloaded);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Batch_registration_deduplicates_and_duplicate_batch_does_not_rewrite()
     {
         var registry = new ProtectedStagingPathRegistry(RegistryPath);
@@ -89,7 +89,7 @@ public sealed class CleanupGuardTests : IDisposable
         Assert.Equal(2, registry.GetProtectedPaths("server01").Count);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Separate_instances_synchronize_updates_to_the_same_file()
     {
         var first = new ProtectedStagingPathRegistry(RegistryPath);
@@ -102,7 +102,7 @@ public sealed class CleanupGuardTests : IDisposable
         Assert.Equal(100, first.GetProtectedPaths("server01").Count);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task External_process_lease_blocks_registry_merge_and_existing_protection_survives()
     {
         var registry = new ProtectedStagingPathRegistry(RegistryPath);
@@ -126,7 +126,7 @@ public sealed class CleanupGuardTests : IDisposable
             registry.GetProtectedPaths("server01").OrderBy(static p => p, StringComparer.OrdinalIgnoreCase));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Confirmed_owned_unregister_removes_only_named_paths_and_skips_missing_rewrite()
     {
         var registry = new ProtectedStagingPathRegistry(RegistryPath);

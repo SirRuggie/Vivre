@@ -22,7 +22,7 @@ public class ScriptLibraryTests : IDisposable
         Assert.False(File.Exists(target));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Colliding_names_require_approval_and_stale_revision_is_rejected()
     {
         var library = new ScriptLibrary(_dir);
@@ -60,7 +60,7 @@ public class ScriptLibraryTests : IDisposable
         Assert.Equal("hostname", library.Load(saved));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Save_sanitizes_invalid_filename_characters()
     {
         var library = new ScriptLibrary(_dir);
@@ -215,7 +215,7 @@ public class ScriptLibraryTests : IDisposable
         Assert.Equal(relative, conflict.RelativePath);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Exact_legacy_built_in_is_migrated_to_current_bundle()
     {
         string legacy = string.Join(Environment.NewLine,

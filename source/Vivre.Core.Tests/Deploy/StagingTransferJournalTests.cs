@@ -10,7 +10,7 @@ public sealed class StagingTransferJournalTests : IDisposable
     private StagingTransferJournal Journal => new(root);
     private string Target => Path.Combine(root, "packages", "dummy.bin");
 
-    [Fact]
+    [WindowsFact]
     public void Active_lease_is_excluded_and_released_record_survives_a_new_instance()
     {
         string id;
@@ -55,7 +55,7 @@ public sealed class StagingTransferJournalTests : IDisposable
         other.Complete();
     }
 
-    [Fact]
+    [WindowsFact]
     public void Concurrent_retry_owners_cannot_acquire_the_same_record()
     {
         using (Journal.Create("DUMMY", Target)) { }
