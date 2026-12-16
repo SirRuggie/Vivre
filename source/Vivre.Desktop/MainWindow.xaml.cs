@@ -1129,6 +1129,25 @@ public partial class MainWindow : FluentWindow
         }
     }
 
+    /// <summary>Ping All ▸ Ping selected (N): the selection only, captured at click; no all-rows fallback.</summary>
+    private void OnPingSelectedClick(object sender, RoutedEventArgs e)
+    {
+        if (Shell?.SelectedTab is WorkspaceViewModel { HasSelection: true } vm)
+        {
+            vm.PingSelectedAsync([.. vm.SelectedComputers]).Forget(Log, "Ping selected");
+        }
+    }
+
+    /// <summary>Check Vitals ▸ selected (N): health + vitals for the selection only (same per-row work as
+    /// the main button). Guarded on HasSelection because the VM method treats an empty list as "all".</summary>
+    private void OnCheckVitalsSelectedClick(object sender, RoutedEventArgs e)
+    {
+        if (Shell?.SelectedTab is WorkspaceViewModel { HasSelection: true } vm)
+        {
+            vm.CheckHealthAndVitalsSelectedAsync([.. vm.SelectedComputers]).Forget(Log, "Check Vitals selected");
+        }
+    }
+
     /// <summary>Command-bar Install (N): same confirm-then-install flow as the toolbar, scoped to selection.</summary>
     private void OnSelectionInstallClick(object sender, RoutedEventArgs e) => TriggerInstallForSelection();
 

@@ -138,6 +138,11 @@ public partial class WorkspaceViewModel
     [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanStartSweep))]
     private Task PingAllAsync() => RunSweepAsync([.. Computers], PingRowAsync, "Pinging");
 
+    /// <summary>Pings just the given rows (toolbar Ping All ▸ Ping selected). Empty does nothing — a
+    /// selection shortcut never falls back to every row.</summary>
+    public Task PingSelectedAsync(IReadOnlyList<Computer> rows) =>
+        rows.Count == 0 ? Task.CompletedTask : RunSweepAsync([.. rows], PingRowAsync, "Pinging selected");
+
     /// <summary>Re-pings the rows not currently online (offline or never checked).</summary>
     [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanStartSweep))]
     private Task PingOfflineAsync() => RunSweepAsync([.. Computers.Where(c => c.IsOnline != true)], PingRowAsync, "Pinging offline");

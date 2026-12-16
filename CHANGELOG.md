@@ -6,6 +6,10 @@ it ships, then gets a dated heading.
 
 ## Unreleased
 
+### Added
+
+- **Ping and Check Vitals for just the selected machines from the toolbar.** The Ping All dropdown has Ping selected (N), and Check Vitals now has a dropdown with Check Vitals — selected (N). The main buttons still run on every machine in the tab.
+
 ### Fixed
 
 - **SCCM client action results now show in Command result.** Machine Policy, Hardware Inventory and the other client actions wrote their outcome only to Last status, the last grid column; Command result (3rd column) now shows it too, e.g. "Machine policy requested" or "Hardware Inventory: Timed out".

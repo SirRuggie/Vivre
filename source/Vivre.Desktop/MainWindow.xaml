@@ -560,18 +560,26 @@
                                 <ui:SplitButton.Flyout>
                                     <ContextMenu>
                                         <MenuItem Header="Ping Offline only" Command="{Binding SelectedTab.PingOfflineCommand}" />
+                                        <MenuItem Header="{Binding SelectedTab.SelectedComputerCount, FallbackValue=0}" HeaderStringFormat="Ping selected ({0})"
+                                                  IsEnabled="{Binding SelectedTab.CanActOnSelection, FallbackValue=False}" Click="OnPingSelectedClick" />
                                     </ContextMenu>
                                 </ui:SplitButton.Flyout>
                             </ui:SplitButton>
-                            <ui:Button Margin="{Binding ToolbarCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}, Converter={StaticResource CompactThickness}, ConverterParameter='8,0,0,0;2,0,0,0'}"
-                                       Style="{StaticResource ToolbarButtonStyle}"
-                                       Command="{Binding SelectedTab.CheckVitalsCommand}" AutomationProperties.Name="Check vitals"
-                                       ToolTip="Check Vitals — pull SCCM client health AND deep OS vitals. Read-only.">
+                            <ui:SplitButton Margin="{Binding ToolbarCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}, Converter={StaticResource CompactThickness}, ConverterParameter='8,0,0,0;2,0,0,0'}"
+                                            Style="{StaticResource ToolbarSplitButtonStyle}"
+                                            Command="{Binding SelectedTab.CheckVitalsCommand}" AutomationProperties.Name="Check vitals"
+                                            ToolTip="Check Vitals — pull SCCM client health AND deep OS vitals for every machine in this tab. Read-only.">
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon Symbol="Pulse24" Margin="0,0,6,0" />
                                     <TextBlock Text="Check Vitals" Style="{StaticResource ToolbarLabelStyle}" />
                                 </StackPanel>
-                            </ui:Button>
+                                <ui:SplitButton.Flyout>
+                                    <ContextMenu>
+                                        <MenuItem Header="{Binding SelectedTab.SelectedComputerCount, FallbackValue=0}" HeaderStringFormat="Check Vitals — selected ({0})"
+                                                  IsEnabled="{Binding SelectedTab.CanActOnSelection, FallbackValue=False}" Click="OnCheckVitalsSelectedClick" />
+                                    </ContextMenu>
+                                </ui:SplitButton.Flyout>
+                            </ui:SplitButton>
                             <ToggleButton Margin="{Binding ToolbarCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}, Converter={StaticResource CompactThickness}, ConverterParameter='8,0,0,0;2,0,0,0'}" Padding="11,6"
                                           Style="{StaticResource ToolbarMonitorStyle}"
                                           IsChecked="{Binding SelectedTab.IsMonitoring, Mode=TwoWay}" AutomationProperties.Name="Monitor"

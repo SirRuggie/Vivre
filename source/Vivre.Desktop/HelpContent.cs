@@ -230,7 +230,7 @@ public static class HelpContent
             Keywords = "ping reachable online offline status dot",
             Lines =
             [
-                "Click Ping All (or F5). Use the Ping All dropdown ▸ Ping Offline only to re-check just the offline and never-checked ones.",
+                "Click Ping All (or F5). Use the Ping All dropdown ▸ Ping Offline only to re-check just the offline and never-checked ones, or ▸ Ping selected (N) for just the rows you selected.",
                 "The dot (the \"Online\" column in Health; \"Ping\" in Patching) shows: green ✓ online · red ✕ offline · grey ? not checked yet.",
             ],
             Tip = "Ping is ICMP. If you've set explicit credentials, Vivre also tries an authenticated WMI check, so ping-blocked boxes can still show online.",
@@ -241,7 +241,7 @@ public static class HelpContent
             Keywords = "check all health site code agent version reboot pending missing updates",
             Lines =
             [
-                "Click Check Vitals. For each machine it pulls SCCM client health — site code, agent version, last reboot, the health dots — and its Vitals score in the same pass (see the Vitals topic).",
+                "Click Check Vitals. For each machine it pulls SCCM client health — site code, agent version, last reboot, the health dots — and its Vitals score in the same pass (see the Vitals topic). To check only the rows you selected, use the Check Vitals dropdown ▸ Check Vitals — selected (N).",
                 "Health dots (green = good, red = needs attention): Reboot pending · Updates missing · Install running · Users online.",
                 "A grey ? means that reading couldn't be taken — treat it as unknown, not good.",
                 "By default this happens automatically when you load a list — Vivre pings + checks vitals on those machines so the grid fills itself, and Monitor keeps the online dot live (in Patching tabs it also keeps Reboot pending live). Turn it off in Settings (left navigation) ▸ Auto-check on load for a frozen snapshot; the buttons (Ping All / Check Vitals) re-check on demand either way. It only ever touches the machines you loaded, never the wider network.",
