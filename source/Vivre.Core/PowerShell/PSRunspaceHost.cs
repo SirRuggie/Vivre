@@ -22,15 +22,33 @@ public sealed class PSRunspaceHost : IPowerShellHost, IWuaLocalControllerHost
     /// </summary>
     private readonly HostWinRmGate _winRmGate = new();
 
+    /// <summary>
+    /// Opens a local runspace off the caller's thread (the first PS7 open loads modules and can take
+    /// seconds — never on the UI thread) and disposes it if Open throws, so a failed open can't leak.
+    /// Local Open() can't be abandoned mid-connect, so no connect-phase guard is needed (contrast
+    /// the remote path). On success, ownership passes to the caller.
+    /// </summary>
+    private static async Task<Runspace> OpenLocalRunspaceAsync(Runspace runspace)
+    {
+        try
+        {
+            await Task.Run(runspace.Open).ConfigureAwait(false);
+            return runspace;
+        }
+        catch
+        {
+            runspace.Dispose();
+            throw;
+        }
+    }
+
     public async Task<PSExecutionResult> RunLocalAsync(string script, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(script);
         cancellationToken.ThrowIfCancellationRequested();
 
         // Ownership of the runspace transfers to RunInRunspaceAsync — it disposes on every path.
-        // Local Open() is synchronous and cannot be abandoned; no connect-phase guard needed.
-        Runspace runspace = RunspaceFactory.CreateRunspace();
-        runspace.Open();
+        Runspace runspace = await OpenLocalRunspaceAsync(RunspaceFactory.CreateRunspace()).ConfigureAwait(false);
 
         return await RunInRunspaceAsync(runspace, script, onOutput: null, arguments: null, cancellationToken).ConfigureAwait(false);
     }
@@ -44,8 +62,7 @@ public sealed class PSRunspaceHost : IPowerShellHost, IWuaLocalControllerHost
         ArgumentNullException.ThrowIfNull(onOutput);
         cancellationToken.ThrowIfCancellationRequested();
 
-        Runspace runspace = RunspaceFactory.CreateRunspace();
-        runspace.Open();
+        Runspace runspace = await OpenLocalRunspaceAsync(RunspaceFactory.CreateRunspace()).ConfigureAwait(false);
 
         return await RunInRunspaceAsync(runspace, script, onOutput, arguments: null, cancellationToken).ConfigureAwait(false);
     }
@@ -65,8 +82,7 @@ public sealed class PSRunspaceHost : IPowerShellHost, IWuaLocalControllerHost
         // arbitrary script runner.
         InitialSessionState state = InitialSessionState.CreateDefault();
         state.AuthorizationManager = new AuthorizationManager("Vivre.WuaController");
-        Runspace runspace = RunspaceFactory.CreateRunspace(state);
-        runspace.Open();
+        Runspace runspace = await OpenLocalRunspaceAsync(RunspaceFactory.CreateRunspace(state)).ConfigureAwait(false);
 
         return await RunInRunspaceAsync(
             runspace, controller.Text, onOutput, arguments: null, cancellationToken).ConfigureAwait(false);
@@ -87,8 +103,7 @@ public sealed class PSRunspaceHost : IPowerShellHost, IWuaLocalControllerHost
         cancellationToken.ThrowIfCancellationRequested();
 
         // Ownership of the runspace transfers to RunInRunspaceAsync — see above.
-        Runspace runspace = RunspaceFactory.CreateRunspace();
-        runspace.Open();
+        Runspace runspace = await OpenLocalRunspaceAsync(RunspaceFactory.CreateRunspace()).ConfigureAwait(false);
 
         return await RunInRunspaceAsync(runspace, script, onOutput: null, arguments, cancellationToken).ConfigureAwait(false);
     }
