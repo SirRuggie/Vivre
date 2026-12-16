@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using Vivre.Core.PowerShell;
 using static Vivre.Core.PowerShell.PSObjectReader;
+using Vivre.Core.Remoting;
 
 namespace Vivre.Core.Sccm;
 
@@ -81,7 +82,7 @@ public sealed class ConfigMgrClient : IConfigMgrClient
     // object instead of the old semicolon-delimited string. SMS_Client is queried with
     // -ErrorAction Stop so a non-ConfigMgr target produces a terminating error (caught
     // by the host as HadErrors / no output) rather than silently returning blanks.
-    internal const string HealthScript = """
+    internal const string HealthScript = $$"""
         $client = Get-CimInstance -Namespace 'ROOT\ccm' -ClassName SMS_Client -ErrorAction Stop
 
         # Site code: read SMS_Authority.Name ("SMS:<site>") rather than calling
@@ -125,13 +126,11 @@ public sealed class ConfigMgrClient : IConfigMgrClient
         $lastBoot = $null
         try { $lastBoot = (Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop).LastBootUpTime } catch { }
 
-        $componentReboot = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
-        # PendingFileRenameOperations is intentionally excluded — it over-reports on long-uptime servers
-        # (benign AV/installer file ops), which made every row show a pending reboot. The Windows Update
-        # reboot key + CBS + SCCM's own DetermineIfRebootPending are the reliable signals.
-        $wuReboot = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'
+        # Shared OS signals (CBS, Windows Update, pending rename; never PendingFileRenameOperations) — the same
+        # definition the monitor's reboot probe and Vitals use — plus SCCM's own reboot answers.
+        {{PendingRebootSignals.Fragment}}
 
-        $rebootRequired = $ccmReboot -or $ccmHardReboot -or $patchReboot -or $componentReboot -or $wuReboot
+        $rebootRequired = $ccmReboot -or $ccmHardReboot -or $patchReboot -or $osRebootPending
         # Isolated like $lastBoot — but the FAILED-query case must stay distinguishable from the
         # healthy zero-result: -ErrorAction Stop makes a real WMI failure throw (leaving the $null
         # seed = unknown, the grey "?"), while a successful query with no explorer.exe still yields

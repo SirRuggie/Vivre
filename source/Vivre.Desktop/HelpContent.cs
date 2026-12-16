@@ -273,7 +273,7 @@ public static class HelpContent
                 "Disk (system drive free): below 15% → −8 · below 10% → −20 · below 5% → −40.",
                 "Memory used: above 90% → −10 · above 95% → −20.",
                 "CPU load: above 85% → −6 · above 95% → −15.",
-                "Reboot pending (CBS / Windows Update / SCCM signals) → −10.",
+                "Reboot pending (CBS / Windows Update / pending computer rename / SCCM signals) → −10.",
                 "Uptime over 60 days → −5.",
                 "WinRM unusable (health read over the DCOM/SMB backup channel) → −12, and the chip is floored to amber (Warning) even when the number is 80+ — see the amber-flag topic.",
                 "A signal that can't be read is \"unknown\" and is never penalised — a box that only answers some probes still scores fairly.",

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Management.Automation;
 using Vivre.Core.PowerShell;
 using static Vivre.Core.PowerShell.PSObjectReader;
+using Vivre.Core.Remoting;
 
 namespace Vivre.Core.Vitals;
 
@@ -160,7 +161,7 @@ public sealed class VitalsProbe : IVitalsProbe
 
     // One round-trip per host: every probe is in its own try/catch so a denied/absent source leaves a
     // null field instead of failing the pull. PS7 throughout (Get-CimInstance, not Get-WmiObject).
-    private const string VitalsScript = """
+    private const string VitalsScript = $$"""
         $ErrorActionPreference = 'SilentlyContinue'
 
         # --- Fixed disks (DriveType 3) ---
@@ -206,21 +207,20 @@ public sealed class VitalsProbe : IVitalsProbe
             $stoppedNames = @($stopped | Select-Object -First 15 -ExpandProperty DisplayName)
         } catch { }
 
-        # --- Pending reboot (CBS key / Windows Update / SCCM client) ---
+        # --- Pending reboot (shared OS signals: CBS / Windows Update / pending rename, plus the SCCM client) ---
         # PendingFileRenameOperations is deliberately NOT used: benign file ops (AV definition swaps,
         # installer temp cleanup) populate it and it accumulates on long-uptime servers, so it massively
         # over-reports "reboot pending". Match SCCM's own DetermineIfRebootPending plus the CBS and Windows
         # Update reboot keys instead, so the column agrees with the ConfigMgr console.
         $rebootPending = $null
         try {
-            $cbs = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
-            $wu  = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'
+            {{PendingRebootSignals.Fragment}}
             $ccm = $false
             try {
                 $r = Invoke-CimMethod -Namespace 'ROOT\ccm\ClientSDK' -ClassName CCM_ClientUtilities -MethodName DetermineIfRebootPending -ErrorAction Stop
                 $ccm = [bool]$r.RebootPending -or [bool]$r.IsHardRebootPending
             } catch { }
-            $rebootPending = [bool]($cbs -or $wu -or $ccm)
+            $rebootPending = [bool]($osRebootPending -or $ccm)
         } catch { }
 
         # --- Logged-on interactive users ---
