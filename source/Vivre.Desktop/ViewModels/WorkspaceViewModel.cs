@@ -2263,9 +2263,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             using var perHost = SweepPrimitives.PerHostBudget(token, TimeSpan.FromSeconds(ClientActionPerHostTimeoutSeconds));
             try
             {
-                PSExecutionResult result = IsLocalHost(computer.Name)
-                    ? await _powerShell.RunLocalAsync(script, perHost.Token)
-                    : await _powerShell.RunRemoteAsync(computer.Name, script, CurrentPsCredential(), cancellationToken: perHost.Token);
+                PSExecutionResult result = await _powerShell.RunOnHostAsync(computer.Name, script, CurrentPsCredential(), perHost.Token);
 
                 ApplyScheduleOutcome(computer, at,
                     ScheduleRegistrationOutcome.Classify(result.HadErrors, result.Errors, unconfirmed: false));
@@ -2383,9 +2381,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             using var perHost = SweepPrimitives.PerHostBudget(token, TimeSpan.FromSeconds(ClientActionPerHostTimeoutSeconds));
             try
             {
-                PSExecutionResult result = IsLocalHost(computer.Name)
-                    ? await _powerShell.RunLocalAsync(script, perHost.Token)
-                    : await _powerShell.RunRemoteAsync(computer.Name, script, CurrentPsCredential(), cancellationToken: perHost.Token);
+                PSExecutionResult result = await _powerShell.RunOnHostAsync(computer.Name, script, CurrentPsCredential(), perHost.Token);
 
                 ScheduledTaskCancelOutcome outcome = ScheduledTaskCancelOutcome.Classify(
                     result.HadErrors,
@@ -7430,9 +7426,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             "$o = Get-CimInstance Win32_OperatingSystem; \"$(($o.Caption -replace '^Microsoft ','').Trim()) — $($o.Version)\"";
         try
         {
-            PSExecutionResult result = IsLocalHost(computer.Name)
-                ? await _powerShell.RunLocalAsync(script, token)
-                : await _powerShell.RunRemoteAsync(computer.Name, script, CurrentPsCredential(), cancellationToken: token);
+            PSExecutionResult result = await _powerShell.RunOnHostAsync(computer.Name, script, CurrentPsCredential(), token);
 
             string? os = result.Output.Count > 0 ? result.Output[0]?.BaseObject?.ToString()?.Trim() : null;
             if (!string.IsNullOrWhiteSpace(os))
@@ -7450,7 +7444,6 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         }
     }
 
-    private static bool IsLocalHost(string host) => HostName.IsLocal(host);
 
     private static string SummarizeHealth(SccmClientInfo health)
     {

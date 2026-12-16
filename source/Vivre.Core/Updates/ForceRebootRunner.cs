@@ -71,9 +71,7 @@ public sealed class ForceRebootRunner
         PSExecutionResult result;
         try
         {
-            result = HostName.IsLocal(host)
-                ? await _powerShell.RunLocalAsync(Script, cancellationToken).ConfigureAwait(false)
-                : await _powerShell.RunRemoteAsync(host, Script, credential, cancellationToken: cancellationToken).ConfigureAwait(false);
+            result = await _powerShell.RunOnHostAsync(host, Script, credential, cancellationToken).ConfigureAwait(false);
         }
         catch (KerberosWrongPrincipalException)
         {

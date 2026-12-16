@@ -24,9 +24,8 @@ public sealed class HostRebootProbe : IHostRebootProbe
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(host);
 
-        PSExecutionResult result = IsLocal(host)
-            ? await _powerShell.RunLocalAsync(Script, cancellationToken).ConfigureAwait(false)
-            : await _powerShell.RunRemoteAsync(host, Script, credential, background: background, cancellationToken: cancellationToken).ConfigureAwait(false);
+        PSExecutionResult result = await _powerShell
+            .RunOnHostAsync(host, Script, credential, cancellationToken, background).ConfigureAwait(false);
 
         if (result.Output.Count == 0)
         {
@@ -37,7 +36,6 @@ public sealed class HostRebootProbe : IHostRebootProbe
         return value is bool b ? b : null;
     }
 
-    private static bool IsLocal(string host) => HostName.IsLocal(host);
 
     private const string Script = """
         $ErrorActionPreference = 'SilentlyContinue'

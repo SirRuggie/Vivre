@@ -15,10 +15,8 @@ public sealed class ConfigMgrClient : IConfigMgrClient
         PSCredential? credential = null,
         CancellationToken cancellationToken = default)
     {
-        PSExecutionResult result = IsLocal(host)
-            ? await _powerShell.RunLocalAsync(HealthScript, cancellationToken).ConfigureAwait(false)
-            : await _powerShell.RunRemoteAsync(host, HealthScript, credential, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
+        PSExecutionResult result = await _powerShell.RunOnHostAsync(host, HealthScript, credential, cancellationToken)
+            .ConfigureAwait(false);
 
         return Parse(result);
     }
@@ -39,10 +37,8 @@ public sealed class ConfigMgrClient : IConfigMgrClient
             '{{action.CompletionMessage}}'
             """;
 
-        PSExecutionResult result = IsLocal(host)
-            ? await _powerShell.RunLocalAsync(script, cancellationToken).ConfigureAwait(false)
-            : await _powerShell.RunRemoteAsync(host, script, credential, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
+        PSExecutionResult result = await _powerShell.RunOnHostAsync(host, script, credential, cancellationToken)
+            .ConfigureAwait(false);
 
         if (result.HadErrors || result.Output.Count == 0)
         {

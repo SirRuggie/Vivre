@@ -115,9 +115,7 @@ public sealed class RemediationService : IRemediationService
     }
 
     private Task<PSExecutionResult> RunAsync(string host, string script, PSCredential? credential, CancellationToken token) =>
-        HostName.IsLocal(host)
-            ? _powerShell.RunLocalAsync(script, token)
-            : _powerShell.RunRemoteAsync(host, script, credential, cancellationToken: token);
+        _powerShell.RunOnHostAsync(host, script, credential, token);
 
     /// <summary>Reads the single <c>{ ok; message }</c> result row, falling back to stderr on no output.</summary>
     private static RemediationResult ParseResult(PSExecutionResult result, string fallbackPrefix)

@@ -459,9 +459,7 @@ public sealed class WuaUpdateLane
         string script,
         ConnectionCredential? credential,
         CancellationToken cancellationToken) =>
-        IsLocal(host)
-            ? _powerShell.RunLocalAsync(script, cancellationToken)
-            : _powerShell.RunRemoteAsync(host, script, credential?.ToPowerShellCredential(), cancellationToken: cancellationToken);
+        _powerShell.RunOnHostAsync(host, script, credential?.ToPowerShellCredential(), cancellationToken);
 
     /// <summary>
     /// Streaming variant of <see cref="RunScriptAsync"/>: each output object reaches

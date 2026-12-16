@@ -40,10 +40,8 @@ public sealed class VitalsProbe : IVitalsProbe
         PSExecutionResult result;
         try
         {
-            result = HostName.IsLocal(host)
-                ? await _powerShell.RunLocalAsync(VitalsScript, cancellationToken).ConfigureAwait(false)
-                : await _powerShell.RunRemoteAsync(host, VitalsScript, credential, cancellationToken: cancellationToken)
-                    .ConfigureAwait(false);
+            result = await _powerShell.RunOnHostAsync(host, VitalsScript, credential, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (KerberosWrongPrincipalException ex)
         {

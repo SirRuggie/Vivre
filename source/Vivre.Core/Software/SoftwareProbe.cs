@@ -45,10 +45,8 @@ public sealed class SoftwareProbe : ISoftwareProbe
         PSExecutionResult result;
         try
         {
-            result = HostName.IsLocal(host)
-                ? await _powerShell.RunLocalAsync(script, cancellationToken).ConfigureAwait(false)
-                : await _powerShell.RunRemoteAsync(host, script, credential, cancellationToken: cancellationToken)
-                    .ConfigureAwait(false);
+            result = await _powerShell.RunOnHostAsync(host, script, credential, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception ex) when (ex.IsWinRmUnavailable() && _dcomReader is not null && !HostName.IsLocal(host))
         {

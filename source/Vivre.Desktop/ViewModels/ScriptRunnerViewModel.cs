@@ -178,7 +178,7 @@ public partial class ScriptRunnerViewModel : ObservableObject, IDisposable
                 string machineOutput;
                 try
                 {
-                    PSScriptCaptureResult result = IsLocal(target.Name)
+                    PSScriptCaptureResult result = HostName.IsLocal(target.Name)
                         ? await _powerShell.RunLocalScriptCaptureAsync(script, new PSScriptCaptureLimits(), token)
                         : await _powerShell.RunRemoteScriptCaptureAsync(target.Name, script, new PSScriptCaptureLimits(), _credentials.Current?.ToPowerShellCredential(), cancellationToken: token);
 
@@ -274,7 +274,6 @@ public partial class ScriptRunnerViewModel : ObservableObject, IDisposable
     private static bool PathsEqual(string a, string b) =>
         string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsLocal(string host) => HostName.IsLocal(host);
 
     private static string PresentAggregate(BoundedTextBuffer buffer)
     {

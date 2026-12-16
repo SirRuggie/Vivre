@@ -34,10 +34,8 @@ public sealed class CustomColumnProbe : ICustomColumnProbe
         }
 
         string script = BuildScript(columns);
-        PSExecutionResult result = HostName.IsLocal(host)
-            ? await _powerShell.RunLocalAsync(script, cancellationToken).ConfigureAwait(false)
-            : await _powerShell.RunRemoteAsync(host, script, credential, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
+        PSExecutionResult result = await _powerShell.RunOnHostAsync(host, script, credential, cancellationToken)
+            .ConfigureAwait(false);
 
         return Parse(result, columns);
     }
