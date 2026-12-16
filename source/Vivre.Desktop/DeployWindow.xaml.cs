@@ -56,9 +56,10 @@ public partial class DeployWindow : FluentWindow
             {
                 return _readFolder is not null ? _readFolder() : _shared.Load().PackagesFolder;
             }
-            catch
+            catch (Exception ex)
             {
                 // A settings read failure just means no pre-listed packages — Browse… still works.
+                _vm.Activity.Trace(null, $"Stage software: could not read the packages folder setting: {ex.Message}");
                 return null;
             }
         }

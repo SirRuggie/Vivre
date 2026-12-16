@@ -41,9 +41,10 @@ public partial class MaintenanceWindow : FluentWindow
         {
             ServerBox.Text = _shared.Load().WugServer;
         }
-        catch
+        catch (Exception ex)
         {
             ServerBox.Text = "10.70.25.111"; // a read failure just falls back to the default
+            vm.Activity.Warn(null, $"WUG maintenance: could not read the saved WUG server, using the default: {ex.Message}");
         }
 
         // The initial Checked event during InitializeComponent hits the null-guard, so sync the

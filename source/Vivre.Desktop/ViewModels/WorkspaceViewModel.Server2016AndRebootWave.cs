@@ -499,9 +499,10 @@ public partial class WorkspaceViewModel
         {
             throw; // user Stop — propagate
         }
-        catch
+        catch (Exception ex)
         {
             // Couldn't read the UBR — fail open, proceed to Stage (DISM will catch an already-current box).
+            _activity.Trace(computer.Name, $"Install CU: current build unreadable, installing anyway: {ex.Message}");
         }
 
         LcuTarget target = BuildLcuTarget(settings);
@@ -1111,8 +1112,9 @@ public partial class WorkspaceViewModel
             {
                 throw; // Stop, or the arc ceiling — don't swallow it.
             }
-            catch
+            catch (Exception ex)
             {
+                _activity.Trace(name, $"Post-reboot rescan threw: {ex.Message}");
                 status = HostPatchStatus.Failed("rescan threw");
             }
 
@@ -1175,9 +1177,10 @@ public partial class WorkspaceViewModel
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
             // Kerberos, WinRM, or any other probe failure — unknown, never clean/pending.
+            _activity.Trace(name, $"Reboot-pending probe failed, state unknown: {ex.Message}");
         }
 
         // ── c2) staleness guard (monitor-detached arc only; the wave passes no checker) ───────────

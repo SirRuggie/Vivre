@@ -8,6 +8,7 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- **Quiet fallbacks now record why they happened.** Twelve places that fall back without failing (an unreadable saved WUG server, packages folder or remembered service name, a ping or reboot probe that throws, an unreadable boot time or build before Install CU) now write the reason to the log file, and the settings ones also show a warning in the Activity log. A failure to remember a software-check service name is no longer silent. What each fallback does is unchanged.
 - **Background work that fails unexpectedly is now logged with the reason.** About 25 actions that run without the screen waiting on them (monitoring, scans, installs started from the menu, RDP connect, orphan-service cleanup and others) used to lose an unexpected error silently. The error now shows in the Activity log, with the full detail in the log file.
 - **A clock jump on the Vivre PC no longer fails a running install.** The install silence watchdogs (WinRM and SMB lanes) now measure silence with a monotonic timer instead of the wall clock, so a VM resume or NTP correction can't fake minutes of silence and stop a healthy agent.
 - **The reboot column no longer disagrees between Health check, Vitals and background monitoring.** All three now use one shared definition of "reboot pending": the CBS and Windows Update reboot keys, a pending computer rename, and the ConfigMgr client's own answer. Before, only background monitoring counted a pending rename.

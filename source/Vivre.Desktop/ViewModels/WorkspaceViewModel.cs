@@ -1893,8 +1893,9 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            _activity.Trace(host, $"Reboot baseline boot time unreadable: {ex.Message}");
             return null;   // unreadable baseline = no proof is possible; the watch says so rather than guessing
         }
     }
@@ -2530,9 +2531,10 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
             // Best-effort — the detail window just shows "—" if the OS can't be read (offline, no WinRM).
+            _activity.Trace(computer.Name, $"Operating system read failed: {ex.Message}");
         }
     }
 

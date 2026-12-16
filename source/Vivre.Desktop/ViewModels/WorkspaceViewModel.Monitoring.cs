@@ -555,8 +555,9 @@ public partial class WorkspaceViewModel
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            _activity.Trace(host, $"Ping threw, treating as no reply: {ex.Message}");
             ping = false;
         }
 
@@ -598,8 +599,9 @@ public partial class WorkspaceViewModel
             computer.LastStatus = "Cancelled";
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            _activity.Trace(computer.Name, $"Ping threw, treating as no reply: {ex.Message}");
             pingOnline = false;
         }
 

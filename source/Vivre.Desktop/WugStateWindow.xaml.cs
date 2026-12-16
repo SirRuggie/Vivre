@@ -39,9 +39,10 @@ public partial class WugStateWindow : FluentWindow
         {
             ServerBox.Text = _shared.Load().WugServer;
         }
-        catch
+        catch (Exception ex)
         {
             ServerBox.Text = "10.70.25.111"; // a read failure just falls back to the default
+            vm.Activity.Warn(null, $"WUG state check: could not read the saved WUG server, using the default: {ex.Message}");
         }
 
         // No save-back: a read-only check deliberately can't retarget the saved server
