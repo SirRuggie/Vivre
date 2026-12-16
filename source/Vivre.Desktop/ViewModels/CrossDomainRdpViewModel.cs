@@ -144,6 +144,24 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
         _ => _root,
     };
 
+    /// <summary>One line for the Add host dialog: where the new host goes and whose login it inherits when its
+    /// user name is left blank (nearest folder with a saved login, the same rule Connect uses).</summary>
+    public string AddHostContext()
+    {
+        RdpFolderNodeViewModel target = TargetFolder;
+        string where = target.Parent is null ? "the top level" : target.Folder.Name;
+        for (RdpFolderNodeViewModel? folder = target; folder is not null; folder = folder.Parent)
+        {
+            if (!string.IsNullOrEmpty(folder.Folder.CredentialId))
+            {
+                string from = folder.Parent is null ? "the top level" : folder.Folder.Name;
+                return $"Adds to: {where} · Blank user name uses the login from {from}.";
+            }
+        }
+
+        return $"Adds to: {where} · No folder login is set, so enter a user name and password.";
+    }
+
     // ---- connect / sessions ----
 
     // Public so the toolbar Connect button can bind IsEnabled to it directly (the button uses a

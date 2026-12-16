@@ -24,6 +24,8 @@
         <ui:TitleBar Grid.Row="0" x:Name="TitleBarControl" Title="Host" />
 
         <StackPanel Grid.Row="1" Margin="24,12,24,0">
+            <ui:TextBlock x:Name="ContextText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,10"
+                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="92" />

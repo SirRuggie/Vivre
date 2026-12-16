@@ -205,7 +205,7 @@ public partial class CrossDomainRdpView : UserControl
             return;
         }
 
-        var dialog = new RdpHostDialog("Add host") { Owner = Window.GetWindow(this) };
+        var dialog = new RdpHostDialog("Add host") { Owner = Window.GetWindow(this), AddContext = Vm.AddHostContext() };
         if (dialog.ShowDialog() == true)
         {
             Vm.AddHost(dialog.HostName, dialog.Server, dialog.Port, dialog.NlaEnabled, dialog.Domain, dialog.UserName, dialog.Password);
