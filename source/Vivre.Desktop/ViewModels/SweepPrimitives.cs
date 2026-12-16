@@ -39,8 +39,16 @@ internal static class SweepPrimitives
     public static CancellationTokenSource PerHostBudget(CancellationToken stop, TimeSpan budget)
     {
         var perHost = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        perHost.CancelAfter(budget);
-        return perHost;
+        try
+        {
+            perHost.CancelAfter(budget);
+            return perHost;
+        }
+        catch
+        {
+            perHost.Dispose(); // an invalid budget must not leak the linked registration
+            throw;
+        }
     }
 
     /// <summary>The busy-row admission split shared by the Health and Patching sweeps.</summary>

@@ -31,7 +31,7 @@ public class SweepPrimitivesTests
     }
 
     [Fact]
-    public async Task Stop_returns_false_without_waiting_and_observes_the_orphan()
+    public async Task Stop_returns_false_without_waiting_for_the_work()
     {
         using var stop = new CancellationTokenSource();
         var never = new TaskCompletionSource();
@@ -40,10 +40,14 @@ public class SweepPrimitivesTests
 
         stop.Cancel();
         Assert.False(await waiting.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.False(never.Task.IsCompleted); // returned while the work was still running
+    }
 
-        // A late fault on the orphaned work must be observed (no unobserved-task error).
-        never.SetException(new InvalidOperationException("late"));
-        await Task.Yield();
+    [Fact]
+    public void Invalid_budget_throws_and_does_not_hand_back_a_source()
+    {
+        using var stop = new CancellationTokenSource();
+        Assert.Throws<ArgumentOutOfRangeException>(() => SweepPrimitives.PerHostBudget(stop.Token, TimeSpan.FromMilliseconds(-5)));
     }
 
     [Fact]
