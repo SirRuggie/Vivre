@@ -306,7 +306,7 @@
                     <TextBlock Style="{StaticResource EmptyStateTitle}"
                                Text="No hosts yet" />
                     <TextBlock Style="{StaticResource EmptyStateSubtitle}"
-                               Text="Click Add Host in the toolbar on the left to get started." />
+                               Text="Click + Host (top left) to add your first server, or + Folder to group them." />
                 </StackPanel>
 
                 <!-- All sessions realized + kept alive; only the active one is visible (an ItemsControl, NOT a
