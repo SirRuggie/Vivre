@@ -1497,12 +1497,15 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     {
         using IDisposable slot = await _remoteSweepThrottle.AcquirePassiveAsync(token);
         using var perHost = SweepPrimitives.PerHostBudget(token, TimeSpan.FromSeconds(ClientActionPerHostTimeoutSeconds)); // before try — the catch filters need it in scope
+        bool accepted = false;
         try
         {
             computer.LastError = null;
             computer.LastStatus = $"{action.Label}…";
+            computer.CommandResult = computer.LastStatus;
             computer.LastStatus = await _configMgr.TriggerScheduleAsync(
                 computer.Name, action, CurrentPsCredential(), perHost.Token);
+            accepted = true;
             _activity.Info(computer.Name, computer.LastStatus);
         }
         catch (OperationCanceledException) when (perHost.IsCancellationRequested && !token.IsCancellationRequested)
@@ -1551,6 +1554,9 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         }
         finally
         {
+            // Mirror the outcome into Command result (3rd column) like every other row action; Last status
+            // is the 14th column and usually off-screen. Success text already names the action.
+            computer.CommandResult = accepted ? computer.LastStatus : $"{action.Label}: {computer.LastStatus}";
             IncrementSweepCompleted(record);
         }
     }

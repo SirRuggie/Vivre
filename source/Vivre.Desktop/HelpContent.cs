@@ -399,7 +399,7 @@ public static class HelpContent
             Lines =
             [
                 "Select the machines, then right-click ▸ SCCM client actions ▸ and pick one (Machine Policy Retrieval & Evaluation, Hardware Inventory, Software Update Scan, …).",
-                "Actions run on all selected machines at once; each row shows its own result, and Stop cancels the batch.",
+                "Actions run on all selected machines at once; each row shows its own result in the Command result column (and Last status), and Stop cancels the batch.",
                 "A box that doesn't answer shows \"Timed out\" (after 60s), \"WinRM busy\" (try again shortly), or \"WinRM unavailable\" (for installed software on that box, Software ▸ Check software… still works) — the rest of the selection is unaffected.",
             ],
         },
