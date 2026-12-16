@@ -848,7 +848,7 @@ public static class HelpContent
             Lines =
             [
                 "Connect: select a host and click Connect, or just double-click it — it opens a session tab on the right.",
-                "Switch sessions with the tabs above the remote view; switch to a machine tab and back without dropping them.",
+                "Switch sessions with the tabs above the remote view; switch to a machine tab and back without dropping them. The dot on each tab shows its state: green connected, amber connecting, red disconnected or failed.",
                 "Full screen: click Full screen (Ctrl+Alt+Break toggles back out). Full screen shows the remote at the monitor's native resolution — crisper but smaller than the windowed view; that's deliberate.",
                 "Disconnect: click the ✕ on a session tab, or select it and click Disconnect.",
                 "Dropped connection: if a session drops (network blip, server reboot, idle timeout, an admin disconnect) it stays open as disconnected — a clean drop shows a plain \"Disconnected\" note, a genuine failure shows the real reason — click Reconnect to rebuild it. Signing out inside the remote (Start ▸ Sign out, or logoff) closes its tab automatically; that's not an error.",

@@ -200,6 +200,28 @@
                                         </MenuItem>
                                     </ContextMenu>
                                 </StackPanel.ContextMenu>
+                                <!-- X6: connection-state dot — green connected, amber connecting, red dropped/failed.
+                                     Theme brushes via DynamicResource so a Light/Dark switch updates it. -->
+                                <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center"
+                                         AutomationProperties.Name="{Binding State, StringFormat=Connection state: {0}}"
+                                         ToolTip="{Binding State}">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static vm:RdpConnectionState.Connected}">
+                                                    <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static vm:RdpConnectionState.Disconnected}">
+                                                    <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static vm:RdpConnectionState.Failed}">
+                                                    <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
                                 <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
                                 <!-- M22: RDP session close button with circular hover fill. -->
                                 <Button Content="✕" Tag="{Binding}" Click="OnCloseSession"
