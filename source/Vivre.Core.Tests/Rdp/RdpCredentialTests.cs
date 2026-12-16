@@ -9,7 +9,7 @@ public class RdpCredentialTests
 {
     // --- DPAPI round-trip (CurrentUser; runs as the test user on Windows) ---
 
-    [Fact]
+    [WindowsFact]
     public void Dpapi_round_trips_a_password()
     {
         string blob = DpapiSecret.Protect("P@ssw0rd! cross-domain");
@@ -18,7 +18,7 @@ public class RdpCredentialTests
         Assert.Equal("P@ssw0rd! cross-domain", DpapiSecret.Unprotect(blob));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Dpapi_protect_is_non_deterministic_but_both_decrypt()
     {
         // DPAPI salts each call, so two blobs of the same plaintext differ yet both decrypt back.

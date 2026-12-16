@@ -1,5 +1,6 @@
 using Microsoft.Management.Infrastructure;
 using Microsoft.Management.Infrastructure.Options;
+using Vivre.Core.Remoting;
 
 namespace Vivre.Core.Updates;
 
@@ -142,14 +143,9 @@ public sealed class ReadyConfirmation : IPostRebootConfirmation
     {
         try
         {
-            var timeout = TimeSpan.FromSeconds(8);
-            using var options = new DComSessionOptions { Timeout = timeout };
-            using CimSession session = CimSession.Create(host, options);
-            using var cimOptions = new CimOperationOptions
-            {
-                Timeout = timeout,
-                CancellationToken = cancellationToken,
-            };
+            using DcomSession dcom = DcomSession.Open(host, DcomSession.DefaultTimeout, cancellationToken);
+            CimSession session = dcom.Session;
+            CimOperationOptions cimOptions = dcom.Options;
 
             foreach (CimInstance instance in session.QueryInstances(
                 @"root\cimv2", "WQL",

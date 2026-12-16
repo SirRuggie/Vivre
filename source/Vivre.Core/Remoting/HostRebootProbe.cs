@@ -24,9 +24,8 @@ public sealed class HostRebootProbe : IHostRebootProbe
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(host);
 
-        PSExecutionResult result = IsLocal(host)
-            ? await _powerShell.RunLocalAsync(Script, cancellationToken).ConfigureAwait(false)
-            : await _powerShell.RunRemoteAsync(host, Script, credential, background: background, cancellationToken: cancellationToken).ConfigureAwait(false);
+        PSExecutionResult result = await _powerShell
+            .RunOnHostAsync(host, Script, credential, cancellationToken, background).ConfigureAwait(false);
 
         if (result.Output.Count == 0)
         {
@@ -37,25 +36,12 @@ public sealed class HostRebootProbe : IHostRebootProbe
         return value is bool b ? b : null;
     }
 
-    private static bool IsLocal(string host) => HostName.IsLocal(host);
 
-    private const string Script = """
+    // Raw string with {{ }} interpolation: the shared OS signals, then the ConfigMgr client's own answer.
+    private const string Script = $$"""
         $ErrorActionPreference = 'SilentlyContinue'
-        $pending = $false
-
-        if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') {
-            $pending = $true
-        }
-
-        if (-not $pending -and (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')) {
-            $pending = $true
-        }
-
-        if (-not $pending) {
-            $active = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\ComputerName\ActiveComputerName' -Name ComputerName -ErrorAction SilentlyContinue
-            $next   = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\ComputerName\ComputerName'       -Name ComputerName -ErrorAction SilentlyContinue
-            if ($active -and $next -and ($active.ComputerName -ne $next.ComputerName)) { $pending = $true }
-        }
+        {{PendingRebootSignals.Fragment}}
+        $pending = $osRebootPending
 
         if (-not $pending) {
             try {

@@ -29,28 +29,15 @@ public sealed class WinRmEnabler : IWinRmEnabler
     {
         try
         {
-            using var options = new DComSessionOptions { Timeout = CimTimeout };
-            if (credential is not null)
-            {
-                options.AddDestinationCredentials(new CimCredential(
-                    PasswordAuthenticationMechanism.Default,
-                    credential.Domain,
-                    credential.UserName,
-                    credential.Password));
-            }
-
-            using CimSession session = CimSession.Create(host, options);
+            using DcomSession dcom = DcomSession.Open(host, CimTimeout, cancellationToken, credential);
+            CimSession session = dcom.Session;
 
             using var arguments = new CimMethodParametersCollection
             {
                 CimMethodParameter.Create("CommandLine", EnableCommand, CimFlags.In),
             };
 
-            using var operationOptions = new CimOperationOptions
-            {
-                Timeout = CimTimeout,
-                CancellationToken = cancellationToken,
-            };
+            CimOperationOptions operationOptions = dcom.Options;
             using CimMethodResult result =
                 session.InvokeMethod(@"root\cimv2", "Win32_Process", "Create", arguments, operationOptions);
 

@@ -6,6 +6,41 @@ it ships, then gets a dated heading.
 
 ## Unreleased
 
+## 1.23.0 — 2026-12-16
+
+### Added
+
+- **RDP session tabs show their connection state.** A dot before each host name is green when connected, amber while connecting and red when disconnected or failed, so a dropped background session is visible without opening it.
+- **Ping and Check Vitals for just the selected machines from the toolbar.** The Ping All dropdown has Ping selected (N), and Check Vitals now has a dropdown with Check Vitals — selected (N). The main buttons still run on every machine in the tab.
+
+### Fixed
+
+- **Patching column names now match Health.** Ping is now Online, and Pending Reboot is now Reboot Pending. Because Vivre remembers column layout by name, these two Patching columns return to their default width and position once, and Patching CSV exports use the new names.
+- **RDP tree: dragging no longer asks to confirm, and Remove tells the truth.** A drag-move happens straight away (drag it back to undo). Remove now says how many hosts a folder holds and that re-adding means entering the server and login again; it used to suggest the saved login would come back.
+- **The RDP toolbar's Disconnect button is now Close session.** It always closed the tab, while a dropped session keeps its tab as "Disconnected"; the new name matches what it does.
+- **RDP Add host no longer saves a login with a blank password.** Entering a user name without a password now asks for the password (or to clear the user name and use the folder's login). The dialog also shows which folder the host goes into and which folder's login a blank user name would use. Editing a host still keeps the saved password when left blank.
+- **People: Copy all resolved emails waits for the lookup to finish.** It is greyed out while entries are being added or looked up, so a partial list can't be copied as if complete (it used to count not-yet-checked entries as unresolved). Once finished it works as before, with unresolved entries left out.
+- **Connecting to an RDP host that is already open switches to its tab.** Before, it opened a second tab whose login usually took over and dropped the first session.
+- **Remove offline shows its count and keeps rows still in use.** Actions ▸ Remove offline (N) — all in tab now says how many rows it will remove and is greyed out at zero. Offline rows that a running operation still owns (mid-reboot, mid-install, client action) are kept, and the Activity line says how many.
+- **Removed the always-empty Done chip from Health tabs.** It filtered on patch status, which only Patching tabs set, so it never matched anything on Health. It stays on Patching tabs as Up to date; Help now points there.
+- **SCCM client action results now show in Command result.** Machine Policy, Hardware Inventory and the other client actions wrote their outcome only to Last status, the last grid column; Command result (3rd column) now shows it too, e.g. "Machine policy requested" or "Hardware Inventory: Timed out".
+- **Bundled PowerShell and security libraries updated to their latest patch releases.** PowerShell engine 7.6.7 → 7.6.11; cryptography (XML, PKCS) 10.0.13 → 10.0.16; DPAPI (saved RDP passwords) 10.0.5 → 10.0.16. Patch-level servicing only; no major-version moves.
+- **Local PowerShell runs no longer open their session on the window's thread.** WUG checks, local scripts and the Windows Update controller now start PowerShell on a background thread, so the first run can't freeze the window while PowerShell 7 loads, and a session that fails to open is cleaned up instead of leaked.
+- **Quiet fallbacks now record why they happened.** Twelve places that fall back without failing (an unreadable saved WUG server, packages folder or remembered service name, a ping or reboot probe that throws, an unreadable boot time or build before Install CU) now write the reason to the log file, and the settings ones also show a warning in the Activity log. A failure to remember a software-check service name is no longer silent. What each fallback does is unchanged.
+- **Background work that fails unexpectedly is now logged with the reason.** About 30 actions that run without the screen waiting on them (monitoring, scans, installs started from the menu, RDP connect, orphan-service cleanup, closing tabs, deleting a saved list, editing a People entry and others) used to lose an unexpected error silently. The error now shows in the Activity log, with the full detail in the log file.
+- **A clock jump on the Vivre PC no longer fails a running install.** The install silence watchdogs (WinRM and SMB lanes) now measure silence with a monotonic timer instead of the wall clock, so a VM resume or NTP correction can't fake minutes of silence and stop a healthy agent.
+- **The reboot column no longer disagrees between Health check, Vitals and background monitoring.** All three now use one shared definition of "reboot pending": the CBS and Windows Update reboot keys, a pending computer rename, and the ConfigMgr client's own answer. Before, only background monitoring counted a pending rename.
+- **Copy no longer errors or fails silently when the clipboard is busy.** Grid copy (names, rows, single fields) and Activity copy now report "Could not copy" in the activity log when another program holds the clipboard, instead of raising an error or doing nothing.
+- **One CU target per wave.** Install CU, Install minor updates only, Reboot & verify and Verify now read this month's CU from Settings once when the wave starts, so every machine in the wave is checked against the same build even if someone saves a different CU mid-wave. The next wave picks up the new value.
+- **Names with curly apostrophes no longer break remote scripts.** Package names, paths, software search text and service names containing ’ or ‘ (common when pasted from Word or Outlook) could end a quoted value early in the PowerShell Vivre sends to servers, breaking the script or letting a crafted name run commands. All six places now use PowerShell's own escaper.
+
+- **The DCOM vitals check no longer reads "access denied" as "no reboot pending".** On boxes checked over DCOM, a refused registry read used to count as the reboot key being absent, so the Reboot column could say No when the truth was unknown. Only a definite "not found" now counts as not pending.
+
+- **Cross-Domain RDP problems are now visible on the RDP page.** A host with no server address, an unreadable or missing saved login, or a failed save used to appear only in the Activity log, which the RDP section doesn't show, so Connect or Save seemed to do nothing. A problem bar above the host list now shows the latest one; close it with its ✕, and it clears when a session opens.
+
+- **"Restart - if reboot pending" no longer reboots machines the grid shows as not pending.** The bundled script counted pending file renames, which Vivre's Reboot column deliberately ignores because they over-report on long-uptime servers. It now uses the same signals as the grid (CBS, Windows Update, ConfigMgr). "Why is a reboot pending" shows file renames as information only.
+- **The Updates panel filter no longer hides updates from All and Uninstall.** With a KB/title filter typed, All now ticks only the updates shown (None still clears everything), and the Uninstall confirmation says how many ticked updates the filter is hiding. The filter also no longer sticks to the previously clicked machine or carries into its Details window.
+
 ## 1.22.1 — 2026-12-16
 
 ### Fixed

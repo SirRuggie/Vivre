@@ -71,7 +71,7 @@ public class DcomSoftwareReaderTests
             new DcomSoftwareReader().CheckAsync("unused-test-host", "CrowdStrike", null, cts.Token));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Version_denial_preserves_proven_match_with_warning()
     {
         var provider = Provider(
@@ -91,7 +91,7 @@ public class DcomSoftwareReaderTests
         Assert.Contains("DisplayVersion", result.QueryWarning);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(1u)]
     [InlineData(5u)]
     public async Task Unproven_row_read_without_match_throws(uint returnValue)
@@ -106,7 +106,7 @@ public class DcomSoftwareReaderTests
         Assert.Contains(returnValue.ToString(), ex.Message);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Sibling_and_hive_exceptions_do_not_discard_match()
     {
         var provider = Provider(
@@ -125,7 +125,7 @@ public class DcomSoftwareReaderTests
         Assert.Contains("second hive failed", result.QueryWarning);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Service_query_failure_is_unknown_not_not_found()
     {
         var provider = Provider(
@@ -140,7 +140,7 @@ public class DcomSoftwareReaderTests
         Assert.Contains("service provider failed", result.ServiceError);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Completed_service_query_without_match_reports_not_found()
     {
         var provider = Provider(enumKeys: (_, _) => (0, []), services: _ => []);
@@ -152,7 +152,7 @@ public class DcomSoftwareReaderTests
         Assert.Null(result.ServiceError);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Cancellation_during_value_read_propagates()
     {
         var provider = Provider(

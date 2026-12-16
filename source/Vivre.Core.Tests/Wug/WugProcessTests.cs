@@ -37,7 +37,7 @@ public class WugProcessTests
     private const string LoopScript =
         "while ($true) { Add-Content -LiteralPath $env:VIVRE_TEST_FILE 'tick'; Start-Sleep -Milliseconds 200 }";
 
-    [Fact]
+    [WindowsFact]
     public async Task DeviceLine_streams_before_return_and_is_kept_out_of_the_summary_buffer()
     {
         RequirePowerShell51();
@@ -75,7 +75,7 @@ public class WugProcessTests
         Assert.Contains("__WUGRESULT__", stdout);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task StallWatchdog_kills_a_quiet_run_well_before_the_ceiling()
     {
         RequirePowerShell51();
@@ -105,7 +105,7 @@ public class WugProcessTests
         Assert.Contains("\"name\":\"A\"", deviceLine);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Cancel_kills_the_child_shared_launcher()
     {
         RequirePowerShell51();
@@ -141,7 +141,7 @@ public class WugProcessTests
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Cancel_kills_the_child_set_path_via_RunCoreAsync()
     {
         RequirePowerShell51();
@@ -185,7 +185,7 @@ public class WugProcessTests
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task PSModulePath_is_stripped_for_the_child_shared_launcher()
     {
         RequirePowerShell51();
@@ -214,7 +214,7 @@ public class WugProcessTests
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task PSModulePath_is_stripped_for_the_child_set_path_via_RunCoreAsync()
     {
         RequirePowerShell51();

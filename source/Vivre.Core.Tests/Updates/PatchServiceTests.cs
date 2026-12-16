@@ -1,3 +1,4 @@
+using Vivre.Core.Operations;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Management.Automation;
@@ -19,7 +20,7 @@ public class PatchServiceTests
         var gate = new TaskCompletionSource<bool>();
         var entered = new ConcurrentBag<string>();
         var host = new BlockingHost(gate, entered);
-        var service = new PatchService(host);
+        var service = new PatchService(host, new HostOperationCoordinator());
         var installed = new PatchOptions { Scope = UpdateScope.Installed };
 
         // First Installed-scope scan claims HOSTA and blocks inside the host.
@@ -44,7 +45,7 @@ public class PatchServiceTests
         var gate = new TaskCompletionSource<bool>();
         var entered = new ConcurrentBag<string>();
         var host = new BlockingHost(gate, entered);
-        var service = new PatchService(host);
+        var service = new PatchService(host, new HostOperationCoordinator());
         var installed = new PatchOptions { Scope = UpdateScope.Installed };
 
         Task<HostPatchStatus> a = service.ScanAsync("HOSTA", installed, credential: null);
@@ -66,7 +67,7 @@ public class PatchServiceTests
         var gate = new TaskCompletionSource<bool>();
         var entered = new ConcurrentBag<string>();
         var host = new BlockingHost(gate, entered);
-        var service = new PatchService(host);
+        var service = new PatchService(host, new HostOperationCoordinator());
         var applicable = new PatchOptions { Scope = UpdateScope.Applicable };
 
         Task<HostPatchStatus> first = service.ScanAsync("HOSTA", applicable, credential: null);
@@ -91,7 +92,7 @@ public class PatchServiceTests
         var gate = new TaskCompletionSource<bool>();
         var entered = new ConcurrentBag<string>();
         var host = new BlockingHost(gate, entered);
-        var service = new PatchService(host);
+        var service = new PatchService(host, new HostOperationCoordinator());
         var installed = new PatchOptions { Scope = UpdateScope.Installed };
 
         Task<HostPatchStatus> first = service.ScanAsync("HOSTA", installed, credential: null);
@@ -113,7 +114,7 @@ public class PatchServiceTests
         // The guard's whole value is that a crashed op must NOT wedge a host as permanently
         // "in progress" — Release runs in the finally even when the in-flight op throws.
         var host = new FaultingHost(() => new InvalidOperationException("boom"), failTimes: 1);
-        var service = new PatchService(host);
+        var service = new PatchService(host, new HostOperationCoordinator());
         var installed = new PatchOptions { Scope = UpdateScope.Installed };
 
         await Assert.ThrowsAsync<InvalidOperationException>(
@@ -134,7 +135,7 @@ public class PatchServiceTests
         // throws — the point is that PatchService's finally still RELEASES the per-host claim on the
         // throw path. (failTimes:0 → the host itself never faults; it only serves the cleanup call.)
         var host = new FaultingHost(() => new InvalidOperationException("unused"), failTimes: 0);
-        var service = new PatchService(host);
+        var service = new PatchService(host, new HostOperationCoordinator());
         var options = new PatchOptions();
         var progress = new Progress<HostPatchStatus>();
 

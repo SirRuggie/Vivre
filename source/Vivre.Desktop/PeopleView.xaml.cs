@@ -171,8 +171,8 @@ public partial class PeopleView : UserControl, IDisposable
     private void OnClear(object sender, RoutedEventArgs e)
     {
         if (Model.CanStop || Model.Rows.Count == 0) return;
-        if (System.Windows.MessageBox.Show(Window.GetWindow(this), "Clear all People lookup results and review decisions?",
-            "Clear People results", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes) Model.Clear();
+        if (Dialogs.Confirm(Window.GetWindow(this), "Clear People results", "Clear all People lookup results and review decisions?",
+            MessageBoxImage.Question)) Model.Clear();
     }
     private void OnStop(object sender, RoutedEventArgs e) => Model.Stop();
     private void OnUndoRemoval(object sender, RoutedEventArgs e) => Model.UndoRemoval();
@@ -185,7 +185,11 @@ public partial class PeopleView : UserControl, IDisposable
     }
     private void OnSkip(object sender, RoutedEventArgs e) => Model.Skip();
     private void OnCloseReview(object sender, RoutedEventArgs e) => Model.CloseReview();
-    private void OnCopyResolved(object sender, RoutedEventArgs e) => CopyEmails(Model.Rows.ToArray());
+    private void OnCopyResolved(object sender, RoutedEventArgs e)
+    {
+        if (!Model.CanCopyResolved) return; // re-check at click: a lookup may have started since the button rendered
+        CopyEmails(Model.Rows.ToArray());
+    }
     private void CopyEmails(PersonLookupRow[] rows)
     {
         var emails = PeopleViewModel.Emails(rows);
@@ -193,12 +197,8 @@ public partial class PeopleView : UserControl, IDisposable
         if (CopyText(string.Join(Environment.NewLine, emails)))
             Model.Message = $"{emails.Length} unique emails copied; {excluded} unresolved/no-email entries excluded. Export CSV to keep all entries and their status details.";
     }
-    private bool CopyText(string text)
-    {
-        if (string.IsNullOrWhiteSpace(text)) { Model.Message = "Nothing to copy; the clipboard was left unchanged."; return false; }
-        try { (ClipboardWriterOverride ?? Clipboard.SetText)(text); return true; }
-        catch (Exception ex) { Model.Message = $"Could not copy: {ex.Message}"; return false; }
-    }
+    private bool CopyText(string text) =>
+        ClipboardText.TryCopy(text, message => Model.Message = message, ClipboardWriterOverride);
     public static string Csv(IEnumerable<PersonLookupRow> rows)
     {
         var output = new StringBuilder("Original input,Matched name,Username,Email,Department,Account,Status,Detail\r\n");
@@ -279,7 +279,7 @@ public partial class PeopleView : UserControl, IDisposable
             item.Click += (_, _) => action(); menu.Items.Add(item);
         }
         Add("Review/change match...", () => { Model.StartReview(rows[0]); RevealReview(); }, rows.Length == 1 && rows[0].Candidates.Count > 0);
-        Add("Edit entry and retry...", () => Edit(rows[0]), rows.Length == 1 && !Model.CanStop);
+        Add("Edit entry and retry...", () => EditAsync(rows[0]).Forget(null, "Edit lookup entry"), rows.Length == 1 && !Model.CanStop);
         menu.Items.Add(new Separator());
         string scope = $"selected ({rows.Length})";
         Add($"Copy names - {scope}", () => CopyField(rows, r => r.MatchedName), rows.Length > 0);
@@ -303,7 +303,7 @@ public partial class PeopleView : UserControl, IDisposable
         var values = rows.Where(r => r.Person is not null).Select(field).Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
         if (CopyText(string.Join(Environment.NewLine, values))) Model.Message = $"{values.Length} values copied from {rows.Length} selected entries.";
     }
-    private async void Edit(PersonLookupRow row)
+    private async Task EditAsync(PersonLookupRow row)
     {
         var dialog = new TextPromptWindow("Edit lookup entry", "Name, username, or email:", row.Input)
         { Owner = Window.GetWindow(this), AcceptText = "Look up" };

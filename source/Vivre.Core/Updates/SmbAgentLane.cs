@@ -10,6 +10,7 @@ using System.Text.Json;
 using Vivre.Core.Logging;
 using Vivre.Core.PowerShell;
 using Vivre.Core.Remoting;
+using static Vivre.Core.PowerShell.JsonElementReader;
 
 namespace Vivre.Core.Updates;
 
@@ -205,14 +206,14 @@ public sealed class SmbAgentLane : ISmbAgentLane
         string localExe = $@"{DropDirLocal}\{serviceName}.exe";
         string localConfig = $@"{DropDirLocal}\{serviceName}_config.json";
         string localProgress = $@"{DropDirLocal}\{serviceName}_progress.json";
-        string localResult = isScan ? $@"{DropDirLocal}\{serviceName}_scan.json" : null!;
+        string? localResult = isScan ? $@"{DropDirLocal}\{serviceName}_scan.json" : null;
 
         // Admin-share UNC paths (what we read/write from this machine).
         string uncDir = ToAdminShareUnc(host, DropDirLocal);
         string uncExe = ToAdminShareUnc(host, localExe);
         string uncConfig = ToAdminShareUnc(host, localConfig);
         string uncProgress = ToAdminShareUnc(host, localProgress);
-        string uncResult = isScan ? ToAdminShareUnc(host, localResult) : null!;
+        string? uncResult = localResult is null ? null : ToAdminShareUnc(host, localResult);
 
         // AddPackage (the 2016 LCU lane): the full CU .msu the controller copies into the drop dir for the
         // agent to DISM-add. Kept in the same per-run drop dir and deleted on teardown like the run files.
@@ -322,8 +323,10 @@ public sealed class SmbAgentLane : ISmbAgentLane
     {
         HostPatchStatus last = new(PatchPhase.Scanning, "Working…");
         long position = 0;
-        DateTime startedUtc = DateTime.UtcNow;
-        DateTime lastActivityUtc = startedUtc;
+        // Monotonic Stopwatch timestamps, not the wall clock: a clock step on this machine (VM resume, NTP) must never
+        // read as silence and fail — then stop the agent service of — a healthy install.
+        long startedAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        long lastActivityAt = startedAt;
         bool progressSeen = false;
         bool terminal = false;
 
@@ -334,7 +337,7 @@ public sealed class SmbAgentLane : ISmbAgentLane
 
             foreach (string line in ReadNewLines(uncProgress, ref position))
             {
-                lastActivityUtc = DateTime.UtcNow;
+                lastActivityAt = System.Diagnostics.Stopwatch.GetTimestamp();
 
                 // Heartbeat proves the agent is alive but must not change the displayed phase. (The agent's
                 // serializer always emits compact JSON, so only the compact form is checked — matching the
@@ -396,7 +399,7 @@ public sealed class SmbAgentLane : ISmbAgentLane
             }
 
             // No progress file ever appeared within the startup grace — the agent never got going.
-            if (!progressSeen && DateTime.UtcNow - startedUtc > _startupGrace)
+            if (!progressSeen && System.Diagnostics.Stopwatch.GetElapsedTime(startedAt) > _startupGrace)
             {
                 last = HostPatchStatus.Failed(
                     $"The update agent on {host} did not start within {_startupGrace.TotalMinutes:N0} minutes.");
@@ -405,7 +408,7 @@ public sealed class SmbAgentLane : ISmbAgentLane
             }
 
             // Total silence (no progress AND no heartbeat) past the no-response window — dead or hung.
-            if (DateTime.UtcNow - lastActivityUtc > options.NoResponseTimeout)
+            if (System.Diagnostics.Stopwatch.GetElapsedTime(lastActivityAt) > options.NoResponseTimeout)
             {
                 last = HostPatchStatus.Failed(
                     $"No response from {host} for {options.NoResponseTimeout.TotalSeconds:N0}s — the update agent stopped sending progress (it appears dead or hung). Re-scan once it's back.");
@@ -431,8 +434,8 @@ public sealed class SmbAgentLane : ISmbAgentLane
             service.TryStop();
 
             // Wait (bounded) for the process to exit so the EXE unlocks before we delete the files.
-            DateTime deadline = DateTime.UtcNow.AddSeconds(10);
-            while (DateTime.UtcNow < deadline)
+            long teardownStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+            while (System.Diagnostics.Stopwatch.GetElapsedTime(teardownStarted) < TimeSpan.FromSeconds(10))
             {
                 RemoteServiceState state = service.Query();
                 if (state is RemoteServiceState.Stopped or RemoteServiceState.Unknown)
@@ -768,19 +771,6 @@ public sealed class SmbAgentLane : ISmbAgentLane
         // Deferred is a terminal servicing-busy refusal (the agent didn't start because a reboot is
         // already pending) — the tail must stop on it like any other terminal phase.
         phase is PatchPhase.Done or PatchPhase.Error or PatchPhase.PendingReboot or PatchPhase.Deferred;
-
-    private static string? GetString(JsonElement row, string name) =>
-        row.TryGetProperty(name, out JsonElement el) && el.ValueKind == JsonValueKind.String
-            ? el.GetString()
-            : null;
-
-    private static bool GetBool(JsonElement row, string name) =>
-        row.TryGetProperty(name, out JsonElement el) && el.ValueKind == JsonValueKind.True;
-
-    private static bool GetBoolOr(JsonElement row, string name, bool fallback) =>
-        row.TryGetProperty(name, out JsonElement el) && el.ValueKind is JsonValueKind.True or JsonValueKind.False
-            ? el.GetBoolean()
-            : fallback;
 
     private static long GetInt64(JsonElement row, string name) =>
         row.TryGetProperty(name, out JsonElement el) && el.ValueKind == JsonValueKind.Number && el.TryGetInt64(out long n)

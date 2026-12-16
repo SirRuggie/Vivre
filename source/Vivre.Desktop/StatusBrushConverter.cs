@@ -7,8 +7,9 @@ using Vivre.Core.Logging;
 namespace Vivre.Desktop;
 
 /// <summary>
-/// Maps a tri-state <see cref="bool"/>? to a status dot brush. Resolves from the WPF-UI
-/// application resource dictionary so the brush updates on a live Light↔Dark theme switch.
+/// Maps a tri-state <see cref="bool"/>? to a status dot brush, resolved from the WPF-UI application
+/// resources at conversion time. The brush is a snapshot: after a live Light↔Dark switch it keeps the old
+/// theme's shade until the bound value changes (audit W4, accepted as cosmetic on 2026-12-16).
 ///   • default polarity (e.g. Online): true → green, false → red, null → grey.
 ///   • ConverterParameter="problem" (health items): true → red, false → green, null → grey.
 /// </summary>
@@ -43,8 +44,8 @@ public sealed class BoolStateTextConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>Activity-log severity → text colour, resolved from WPF-UI theme resources so it
-/// updates on a live Light↔Dark switch.</summary>
+/// <summary>Activity-log severity → text colour, resolved from WPF-UI theme resources at conversion
+/// time (a snapshot, like <see cref="StatusBrushConverter"/>).</summary>
 public sealed class LogSeverityBrushConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch

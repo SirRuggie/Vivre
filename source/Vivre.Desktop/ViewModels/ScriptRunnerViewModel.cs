@@ -24,9 +24,10 @@ public partial class ScriptRunnerViewModel : ObservableObject, IDisposable
     private readonly IActivityLog _activity;
     public event EventHandler? LibraryRefreshed;
 
-    public ScriptRunnerViewModel(IReadOnlyList<Computer> targets, IPowerShellHost powerShell, IScriptLibrary library, CredentialStore credentials, IActivityLog activity, Vivre.Core.Operations.HostOperationCoordinator? operations = null)
+    public ScriptRunnerViewModel(IReadOnlyList<Computer> targets, IPowerShellHost powerShell, IScriptLibrary library, CredentialStore credentials, IActivityLog activity, Vivre.Core.Operations.HostOperationCoordinator operations)
     {
-        _operations = operations ?? new Vivre.Core.Operations.HostOperationCoordinator();
+        // Required: the app-wide coordinator is what keeps a script from running on a host another tab is working.
+        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
         Targets = targets.ToArray();
         _powerShell = powerShell;
         _library = library;
@@ -177,7 +178,7 @@ public partial class ScriptRunnerViewModel : ObservableObject, IDisposable
                 string machineOutput;
                 try
                 {
-                    PSScriptCaptureResult result = IsLocal(target.Name)
+                    PSScriptCaptureResult result = HostName.IsLocal(target.Name)
                         ? await _powerShell.RunLocalScriptCaptureAsync(script, new PSScriptCaptureLimits(), token)
                         : await _powerShell.RunRemoteScriptCaptureAsync(target.Name, script, new PSScriptCaptureLimits(), _credentials.Current?.ToPowerShellCredential(), cancellationToken: token);
 
@@ -273,7 +274,6 @@ public partial class ScriptRunnerViewModel : ObservableObject, IDisposable
     private static bool PathsEqual(string a, string b) =>
         string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsLocal(string host) => HostName.IsLocal(host);
 
     private static string PresentAggregate(BoundedTextBuffer buffer)
     {

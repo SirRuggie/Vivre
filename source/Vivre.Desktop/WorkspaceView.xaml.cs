@@ -18,8 +18,6 @@ using Vivre.Core.Scripts;
 using Vivre.Core.Updates;
 using Vivre.Desktop.ViewModels;
 using MenuItem = System.Windows.Controls.MenuItem;
-using MessageBox = Wpf.Ui.Controls.MessageBox;
-using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 using SymbolIcon = Wpf.Ui.Controls.SymbolIcon;
 using SymbolRegular = Wpf.Ui.Controls.SymbolRegular;
 
@@ -423,9 +421,8 @@ public partial class WorkspaceView : UserControl
         MenuItem GuardItem(MenuItem item) => WorkspaceActions.GuardContextItem(item, valid, () =>
         {
             _gridMenu.IsOpen = false;
-            System.Windows.MessageBox.Show(OwnerWindow,
-                "The machines or selection changed. Reopen the menu to review its targets.",
-                "Menu targets changed", System.Windows.MessageBoxButton.OK, MessageBoxImage.Information);
+            Dialogs.Notify(OwnerWindow, "Menu targets changed",
+                "The machines or selection changed. Reopen the menu to review its targets.", MessageBoxImage.Information);
         });
         bool hasSelection = vm.SelectedComputers.Count > 0;
         string selectedScope = $"selected ({vm.SelectedComputers.Count})";
@@ -496,7 +493,7 @@ public partial class WorkspaceView : UserControl
             int selCount = vm.SelectedComputers.Count;
 
             var scan = WithIcon(GuardItem(new MenuItem { Header = $"Scan selected ({selCount})", IsEnabled = anyActionable }), SymbolRegular.Search24);
-            scan.Click += (_, _) => _ = vm.ScanSelectedAsync([.. vm.SelectedComputers]);
+            scan.Click += (_, _) => vm.ScanSelectedAsync([.. vm.SelectedComputers]).Forget(vm.Activity, "Scan selected");
             _gridMenu.Items.Add(scan);
 
             var install = WithIcon(GuardItem(new MenuItem { Header = $"Install selected ({selCount})", IsEnabled = anyActionable }), SymbolRegular.ArrowDownload24);
@@ -512,7 +509,7 @@ public partial class WorkspaceView : UserControl
                 // Staged-patching gate: a flagged 2016 box whose CU isn't staged routes through the decision dialog.
                 if (await StagedInstallInteraction.ResolveAsync(Window.GetWindow(this), vm, targets) == StagedInstallOutcome.ProceedNormally)
                 {
-                    _ = vm.InstallSelectedAsync(targets);
+                    vm.InstallSelectedAsync(targets).Forget(vm.Activity, "Install");
                 }
             };
             _gridMenu.Items.Add(install);
@@ -698,18 +695,21 @@ public partial class WorkspaceView : UserControl
         if (targets.Count == 0) return;
         IReadOnlyList<Computer> resolved = targets;
         if (initialScript is null) WorkspaceActions.Show(OwnerWindow, vm, WorkspaceAction.RunScript, resolved);
-        else new ScriptRunnerWindow(resolved, vm.PowerShell, vm.Credentials, vm.Activity, vm.ScriptLibrary, initialScript, vm.Operations) { Owner = OwnerWindow }.Show();
+        else new ScriptRunnerWindow(resolved, vm.PowerShell, vm.Credentials, vm.Activity, vm.ScriptLibrary, vm.Operations, initialScript) { Owner = OwnerWindow }.Show();
     }
 
     /// <summary>Copies the values one-per-line to the clipboard (Excel-friendly), skipping blanks.</summary>
-    private static void CopyLines(IEnumerable<string?> values)
+    private void CopyLines(IEnumerable<string?> values)
     {
         string text = string.Join(Environment.NewLine, values.Where(v => !string.IsNullOrEmpty(v)));
         if (text.Length > 0)
         {
-            Clipboard.SetText(text);
+            CopyText(text);
         }
     }
+
+    /// <summary>Copies through the shared helper; a refused clipboard is reported in the activity log.</summary>
+    private void CopyText(string text) => ClipboardText.TryCopy(text, message => ViewModel?.Activity.Warn(null, message));
 
     private void CopySelectedRows()
     {
@@ -731,7 +731,7 @@ public partial class WorkspaceView : UserControl
                 c.CommandResult));
         }
 
-        Clipboard.SetText(text.ToString());
+        CopyText(text.ToString());
     }
 
     /// <summary>
@@ -750,7 +750,7 @@ public partial class WorkspaceView : UserControl
         string? value = selector(_contextRow);
         if (!string.IsNullOrEmpty(value))
         {
-            Clipboard.SetText(value);
+            CopyText(value);
         }
     }
 
@@ -762,23 +762,14 @@ public partial class WorkspaceView : UserControl
         }
 
         var targetsUnchanged = WorkspaceActions.CaptureContextValidity(vm);
-        var confirm = new MessageBox
-        {
-            Title = "Enable WinRM",
-            Content = $"Enable PowerShell Remoting on {vm.SelectedComputers.Count} machine(s)?\n\n"
+        if (await Dialogs.ConfirmAsync("Enable WinRM", $"Enable PowerShell Remoting on {vm.SelectedComputers.Count} machine(s)?\n\n"
                       + "This runs 'Enable-PSRemoting -Force' on each target over DCOM, "
-                      + "and changes the target's configuration.",
-            PrimaryButtonText = "Enable",
-            CloseButtonText = "Cancel",
-        };
-
-        if (await confirm.ShowDialogAsync() == MessageBoxResult.Primary)
+                      + "and changes the target's configuration.", "Enable"))
         {
             if (!targetsUnchanged())
             {
-                System.Windows.MessageBox.Show(OwnerWindow,
-                    "The tab or selected machines changed. Review the targets and try again.",
-                    "Enable WinRM not started", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+                Dialogs.Notify(OwnerWindow, "Enable WinRM not started",
+                    "The tab or selected machines changed. Review the targets and try again.");
                 return;
             }
             await vm.EnableWinRmSelectedAsync();
@@ -799,16 +790,8 @@ public partial class WorkspaceView : UserControl
         var approval = RebootApproval.Selected(vm.SelectedComputers);
         string? localWarning = approval.LocalWarning;
         // Existing dispatch remains 'shutdown /r /f /t 5'; this change only binds approval to its targets.
-        var confirm = new MessageBox
-        {
-            Title = "Force reboot",
-            Content = approval.ForcePrompt
-                      + (localWarning is null ? string.Empty : $"\n\n{localWarning}"),
-            PrimaryButtonText = $"Force-reboot {approval.Count}",
-            CloseButtonText = "Cancel",
-        };
-
-        bool approved = await confirm.ShowDialogAsync() == MessageBoxResult.Primary;
+        bool approved = await Dialogs.ConfirmAsync("Force reboot", approval.ForcePrompt
+                      + (localWarning is null ? string.Empty : $"\n\n{localWarning}"), $"Force-reboot {approval.Count}");
         await approval.ExecuteAsync(approved, rows => vm.RebootForceSelectedAsync(rows), vm.ReportRebootApprovalChanged);
     }
 
@@ -1063,7 +1046,7 @@ public partial class WorkspaceView : UserControl
     {
         new ComputerDetailWindow(vm.CreateDetailViewModel(computer)) { Owner = OwnerWindow }.Show();
         // Fill in the OS on demand (the window binds the live model, so it appears when ready).
-        _ = vm.FetchOperatingSystemAsync(computer);
+        vm.FetchOperatingSystemAsync(computer).Forget(vm.Activity, "Read operating system");
     }
 
     private void OnShowMessages(object sender, RoutedEventArgs e)
@@ -1125,8 +1108,8 @@ public partial class WorkspaceView : UserControl
     private bool ScheduleTargetsUnchanged(WorkspaceViewModel vm, InstallTargetScope scope)
     {
         if (!vm.IsClosed && scope.IsUnchanged()) return true;
-        System.Windows.MessageBox.Show(OwnerWindow, "The tab closed or a target name changed while scheduling was open. Review the targets and try again.",
-            "Schedule cancelled", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+        Dialogs.Notify(OwnerWindow, "Schedule cancelled",
+            "The tab closed or a target name changed while scheduling was open. Review the targets and try again.");
         return false;
     }
 
@@ -1136,18 +1119,10 @@ public partial class WorkspaceView : UserControl
         if (ViewModel is not { } vm) return;
         await ScheduledTaskCancellation.ReviewAsync(vm, async prompt =>
         {
-            var confirm = new MessageBox
-            {
-                Title = "Cancel Vivre scheduled tasks",
-                Content = prompt,
-                PrimaryButtonText = "Remove schedules",
-                CloseButtonText = "Keep schedules",
-            };
-            return await confirm.ShowDialogAsync() == MessageBoxResult.Primary;
+            return await Dialogs.ConfirmAsync("Cancel Vivre scheduled tasks", prompt, "Remove schedules", "Keep schedules");
         }, targets => vm.CancelScheduledTaskSelectedAsync(targets),
-        () => System.Windows.MessageBox.Show(OwnerWindow,
-            "The tab closed or a target changed. Reopen the menu and review the machines.",
-            "Cancellation not started", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning));
+        () => Dialogs.Notify(OwnerWindow, "Cancellation not started",
+            "The tab closed or a target changed. Reopen the menu and review the machines."));
     }
 
     // --- grid interactions ---
@@ -1304,16 +1279,8 @@ public partial class WorkspaceView : UserControl
         var approval = RebootApproval.Selected(vm.SelectedComputers);
         if (approval.Count == 0) return;
         string? localWarning = approval.LocalWarning;
-        var confirm = new MessageBox
-        {
-            Title = "Reboot & verify",
-            Content = approval.VerifyPrompt
-                      + (localWarning is null ? string.Empty : $"\n\n{localWarning}"),
-            PrimaryButtonText = "Reboot & verify",
-            CloseButtonText = "Cancel",
-        };
-
-        bool approved = await confirm.ShowDialogAsync() == MessageBoxResult.Primary;
+        bool approved = await Dialogs.ConfirmAsync("Reboot & verify", approval.VerifyPrompt
+                      + (localWarning is null ? string.Empty : $"\n\n{localWarning}"), "Reboot & verify");
         await approval.ExecuteAsync(approved, vm.RebootAndVerifyAsync, vm.ReportRebootApprovalChanged);
     }
 
@@ -1418,14 +1385,7 @@ public partial class WorkspaceView : UserControl
         // the guard never habituates on the 1–2 row case.
         if (count > 5)
         {
-            var confirm = new MessageBox
-            {
-                Title = "Remove machines",
-                Content = $"Remove {count} machines from this tab?\n\nThey stay in any saved list — re-load to bring them back.",
-                PrimaryButtonText = $"Remove {count}",
-                CloseButtonText = "Cancel",
-            };
-            if (await confirm.ShowDialogAsync() != MessageBoxResult.Primary)
+            if (!await Dialogs.ConfirmAsync("Remove machines", $"Remove {count} machines from this tab?\n\nThey stay in any saved list — re-load to bring them back.", $"Remove {count}"))
             {
                 return;
             }

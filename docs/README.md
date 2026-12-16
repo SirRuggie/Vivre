@@ -31,7 +31,7 @@ live status of anything they raise is tracked in the backlog.
 
 - **[vivre-audit-implementation-2026-10-14.md](vivre-audit-implementation-2026-10-14.md)** — F26–F49 acceptance ledger and follow-ups, independent review corrections and exact local/live validation limits.
 
-- **[../CHANGELOG.md](../CHANGELOG.md)** — current release **1.22.1**, with future work under **Unreleased**; see the release ledger and UI/UX checklist for current local validation limits.
+- **[../CHANGELOG.md](../CHANGELOG.md)** — current release **1.23.0**, with future work under **Unreleased**; see the release ledger and UI/UX checklist for current local validation limits.
 
 - **[release-1.17.3-validation.md](release-1.17.3-validation.md)** — historical 1.17.3 candidate validation: multiple-schedule fix and expanded banner checks; not validation of the current build.
 
@@ -68,6 +68,7 @@ Top-level (repo root): **[../README.md](../README.md)** — the human-facing ove
 - **[ui-ux-follow-up-2026-10-19.md](ui-ux-follow-up-2026-10-19.md)** — U-28–U-37 source-backed usability findings, isolated reproductions, strengths and native-UI limitations.
 
 - **[vivre-comprehensive-audit-2026-10-14.md](vivre-comprehensive-audit-2026-10-14.md)** — F26–F45 ranked operations, resource, UX, reuse and release findings; source evidence, refutations and validation limits. Frozen review; current implementation status is in the acceptance ledger.
+- **[vivre-best-practices-audit-2026-12-16.md](vivre-best-practices-audit-2026-12-16.md)** — Best-practices audit at 1.22.1: reuse/architecture (R), WPF (W), .NET async (A), security (S), tests/tech debt (T) and Health/RDP/People UX (X) findings plus a redesign roadmap. Frozen review; no fixes applied.
 
 - **[vivre-performance-implementation-2026-10-14.md](vivre-performance-implementation-2026-10-14.md)** — F13–F20 implementation, adversarial validation, measured changes and remaining operational limits. *Read when: checking the performance fixes and their actual test coverage.*
 

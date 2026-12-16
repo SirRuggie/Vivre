@@ -32,6 +32,11 @@
   <ItemGroup>
     <!-- Personal preference store is UI-free; link the production source for isolated persistence tests. -->
     <Compile Include="..\Vivre.Desktop\AppSettingsStore.cs" Link="Configuration\AppSettingsStore.cs" />
+    <!-- WPF-free sweep building blocks shared by WorkspaceViewModel's sweeps. -->
+    <Compile Include="..\Vivre.Desktop\ViewModels\SweepPrimitives.cs" Link="Desktop\SweepPrimitives.cs" />
+    <Compile Include="..\Vivre.Desktop\ViewModels\WinRmDeadEnd.cs" Link="Desktop\WinRmDeadEnd.cs" />
+    <Compile Include="..\Vivre.Desktop\ViewModels\RebootTriggerGate.cs" Link="Desktop\RebootTriggerGate.cs" />
+    <Compile Include="..\Vivre.Desktop\DeployPackaging.cs" Link="Desktop\DeployPackaging.cs" />
   </ItemGroup>
 
   <ItemGroup>

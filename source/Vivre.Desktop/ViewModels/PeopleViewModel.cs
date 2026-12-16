@@ -70,7 +70,7 @@ public sealed partial class PeopleViewModel : ObservableObject, IDisposable
     partial void OnIsAddingChanged(bool value)
     {
         OnPropertyChanged(nameof(CanAdd)); OnPropertyChanged(nameof(CanRetry)); OnPropertyChanged(nameof(CanClear)); OnPropertyChanged(nameof(CanStop));
-        OnPropertyChanged(nameof(CanUndoRemoval)); OnPropertyChanged(nameof(CanExportComplete));
+        OnPropertyChanged(nameof(CanUndoRemoval)); OnPropertyChanged(nameof(CanExportComplete)); OnPropertyChanged(nameof(CanCopyResolved));
         NotifyEmptyState();
     }
     [ObservableProperty] private string _searchText = "";
@@ -131,7 +131,9 @@ public sealed partial class PeopleViewModel : ObservableObject, IDisposable
     public string Summary => $"Showing {VisibleCount} of {Rows.Count} · {Rows.Count(r => r.Status == "Resolved")} resolved · {PendingReviewCount} need review";
     public string ReviewLabel => $"Review matches ({PendingReviewCount})";
     public bool HasPendingReview => PendingReviewCount > 0;
-    public bool CanCopyResolved => Rows.Any(r => r.Status == "Resolved" && !string.IsNullOrWhiteSpace(r.Email));
+    /// <summary>Copy all resolved emails: off while adding/looking up (a partial list would read as complete and
+    /// count unchecked rows as unresolved); once idle, any resolved email enables it — unresolved rows never block it.</summary>
+    public bool CanCopyResolved => !CanStop && Rows.Any(r => r.Status == "Resolved" && !string.IsNullOrWhiteSpace(r.Email));
     public bool HasCandidate => SelectedCandidate is not null;
     public string CandidateNotice => SelectedCandidate is not { } candidate ? "Select an account to compare, then use the selected match."
         : string.Join(" ", new[]
@@ -160,7 +162,7 @@ public sealed partial class PeopleViewModel : ObservableObject, IDisposable
     partial void OnIsBusyChanged(bool value)
     {
         OnPropertyChanged(nameof(CanRetry)); OnPropertyChanged(nameof(CanClear)); OnPropertyChanged(nameof(CanStop));
-        OnPropertyChanged(nameof(CanUndoRemoval)); OnPropertyChanged(nameof(CanExportComplete));
+        OnPropertyChanged(nameof(CanUndoRemoval)); OnPropertyChanged(nameof(CanExportComplete)); OnPropertyChanged(nameof(CanCopyResolved));
         NotifyEmptyState();
     }
     partial void OnFilterChanged(string value) => RefreshFilters();

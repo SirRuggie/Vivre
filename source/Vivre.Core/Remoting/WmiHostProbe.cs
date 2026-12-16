@@ -8,7 +8,7 @@ namespace Vivre.Core.Remoting;
 public sealed class WmiHostProbe : IHostProbe
 {
     // A down host shouldn't stall the sweep — cap each probe.
-    private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan ProbeTimeout = DcomSession.DefaultTimeout;
 
     public Task<ProbeResult> CanReachAsync(string host, ConnectionCredential? credential = null, CancellationToken cancellationToken = default)
     {
@@ -27,22 +27,9 @@ public sealed class WmiHostProbe : IHostProbe
     {
         try
         {
-            using var options = new DComSessionOptions { Timeout = ProbeTimeout };
-            if (credential is not null)
-            {
-                options.AddDestinationCredentials(new CimCredential(
-                    PasswordAuthenticationMechanism.Default,
-                    credential.Domain,
-                    credential.UserName,
-                    credential.Password));
-            }
-
-            using CimSession session = CimSession.Create(host, options);
-            using var operationOptions = new CimOperationOptions
-            {
-                Timeout = ProbeTimeout,
-                CancellationToken = cancellationToken,
-            };
+            using DcomSession dcom = DcomSession.Open(host, ProbeTimeout, cancellationToken, credential);
+            CimSession session = dcom.Session;
+            CimOperationOptions operationOptions = dcom.Options;
 
             // Cheapest authenticated round-trip: one property of the Win32_ComputerSystem singleton.
             foreach (CimInstance instance in session.QueryInstances(

@@ -50,8 +50,27 @@
                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="3,3,0,0" />
             </UniformGrid>
 
-            <TextBlock Grid.Row="2" Text="HOSTS" FontSize="11" FontWeight="SemiBold" Margin="2,16,0,6"
-                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            <StackPanel Grid.Row="2">
+                <!-- RDP problems (no address, unreadable or missing login, failed save) are otherwise only in the
+                     Activity log, which this section doesn't show. Kept in the host column so showing it never
+                     resizes a live session. -->
+                <ui:InfoBar Margin="0,12,0,0" Title="RDP problem" Message="{Binding Notice}"
+                            IsOpen="{Binding IsNoticeOpen, Mode=TwoWay}" IsClosable="True"
+                            AutomationProperties.Name="Cross-Domain RDP problem">
+                    <ui:InfoBar.Style>
+                        <Style TargetType="{x:Type ui:InfoBar}" BasedOn="{StaticResource {x:Type ui:InfoBar}}">
+                            <Setter Property="Severity" Value="Warning" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding NoticeIsError}" Value="True">
+                                    <Setter Property="Severity" Value="Error" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ui:InfoBar.Style>
+                </ui:InfoBar>
+                <TextBlock Text="HOSTS" FontSize="11" FontWeight="SemiBold" Margin="2,16,0,6"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            </StackPanel>
 
             <Border Grid.Row="3" CornerRadius="8"
                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
@@ -128,8 +147,8 @@
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                 <ui:Button DockPanel.Dock="Right" Content="Full screen" Icon="{ui:SymbolIcon FullScreenMaximize24}"
                            Command="{Binding FullScreenCommand}" Margin="4,0,0,0" />
-                <ui:Button DockPanel.Dock="Right" Content="Disconnect" Icon="{ui:SymbolIcon PlugDisconnected24}"
-                           Command="{Binding DisconnectCommand}" />
+                <ui:Button DockPanel.Dock="Right" Content="Close session" Icon="{ui:SymbolIcon PlugDisconnected24}"
+                           Command="{Binding DisconnectCommand}" ToolTip="Disconnect and close this session tab." />
                 <ListBox ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession, Mode=TwoWay}"
                          BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                     <ListBox.ItemsPanel>
@@ -181,6 +200,28 @@
                                         </MenuItem>
                                     </ContextMenu>
                                 </StackPanel.ContextMenu>
+                                <!-- X6: connection-state dot — green connected, amber connecting, red dropped/failed.
+                                     Theme brushes via DynamicResource so a Light/Dark switch updates it. -->
+                                <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center"
+                                         AutomationProperties.Name="{Binding State, StringFormat=Connection state: {0}}"
+                                         ToolTip="{Binding State}">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static vm:RdpConnectionState.Connected}">
+                                                    <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static vm:RdpConnectionState.Disconnected}">
+                                                    <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static vm:RdpConnectionState.Failed}">
+                                                    <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
                                 <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
                                 <!-- M22: RDP session close button with circular hover fill. -->
                                 <Button Content="✕" Tag="{Binding}" Click="OnCloseSession"
@@ -265,7 +306,7 @@
                     <TextBlock Style="{StaticResource EmptyStateTitle}"
                                Text="No hosts yet" />
                     <TextBlock Style="{StaticResource EmptyStateSubtitle}"
-                               Text="Click Add Host in the toolbar on the left to get started." />
+                               Text="Click + Host (top left) to add your first server, or + Folder to group them." />
                 </StackPanel>
 
                 <!-- All sessions realized + kept alive; only the active one is visible (an ItemsControl, NOT a

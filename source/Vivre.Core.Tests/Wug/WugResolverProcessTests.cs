@@ -215,7 +215,7 @@ public class WugResolverProcessTests
 
     // ── Operator scenario 1: the still-works case (bare input vs FQDN-registered device) ─────────────
 
-    [Fact]
+    [WindowsFact]
     public async Task Bare_name_matches_its_FQDN_registered_device_by_name()
     {
         RequirePowerShell51();
@@ -235,7 +235,7 @@ public class WugResolverProcessTests
 
     // ── Operator scenario 2: prefix collision — exact-match the OWN FQDN, never $results[0] ──────────
 
-    [Fact]
+    [WindowsFact]
     public async Task Prefix_collision_matches_own_fqdn_not_the_first_result()
     {
         RequirePowerShell51();
@@ -260,7 +260,7 @@ public class WugResolverProcessTests
 
     // ── Operator scenario 3: renamed-box rescue via DNS→IP → MatchedByIp on the wire ─────────────────
 
-    [Fact]
+    [WindowsFact]
     public async Task Renamed_box_is_rescued_by_ip_and_flagged_matchedByIp()
     {
         RequirePowerShell51();
@@ -287,7 +287,7 @@ public class WugResolverProcessTests
 
     // ── Operator scenario 4: genuine junk name — clean-empty everywhere => matched:false, NO error ────
 
-    [Fact]
+    [WindowsFact]
     public async Task Junk_name_reads_no_matching_device_with_no_error()
     {
         RequirePowerShell51();
@@ -306,7 +306,7 @@ public class WugResolverProcessTests
 
     // ── Bug 1: a WUG search ERROR => state unknown, counted, summary error — NEVER "no matching device" ─
 
-    [Fact]
+    [WindowsFact]
     public async Task Search_error_reads_state_unknown_and_is_counted_not_unmatched()
     {
         RequirePowerShell51();
@@ -329,7 +329,7 @@ public class WugResolverProcessTests
 
     // ── Bug 1 mixed: some resolve, one errors — ok/green killed by error, but resolved rows still shown ─
 
-    [Fact]
+    [WindowsFact]
     public async Task Mixed_success_and_error_still_surfaces_the_error_and_keeps_the_good_row()
     {
         RequirePowerShell51();
@@ -347,7 +347,7 @@ public class WugResolverProcessTests
 
     // ── Ambiguous, no rescue: hits, none exact, DNS null => unknown + ambiguous count, never [0] ──────
 
-    [Fact]
+    [WindowsFact]
     public async Task Ambiguous_name_without_rescue_reads_unknown_and_is_counted()
     {
         RequirePowerShell51();
@@ -376,7 +376,7 @@ public class WugResolverProcessTests
 
     // ── All-failed guard (state path): every input NoDevice/Ambiguous, zero errors => summary error set ─
 
-    [Fact]
+    [WindowsFact]
     public async Task All_ambiguous_or_nodevice_trips_the_all_failed_guard_without_a_lookup_error()
     {
         RequirePowerShell51();
@@ -399,7 +399,7 @@ public class WugResolverProcessTests
 
     // ── IP-literal input matches by networkAddress (the fourth match clause) ──────────────────────────
 
-    [Fact]
+    [WindowsFact]
     public async Task Ip_literal_input_matches_by_network_address()
     {
         RequirePowerShell51();
@@ -417,7 +417,7 @@ public class WugResolverProcessTests
 
     // ── Pure matcher: normalize helper across FQDN/bare/case/trailing-dot pairs + prefix rejection ────
 
-    [Fact]
+    [WindowsFact]
     public async Task Test_WugNameMatch_normalizes_fqdn_bare_case_and_trailing_dot()
     {
         RequirePowerShell51();
@@ -464,7 +464,7 @@ public class WugResolverProcessTests
     // 2+ => devices genuinely share the IP => Ambiguous (never a silent first-pick). Live-confirmed on
     // AZRPWDEGWEB (.10 => .109/.108, 0 exact) and AZRLIC8 (.12 => .120/.124, 0 exact).
 
-    [Fact]
+    [WindowsFact]
     public async Task Ip_search_with_one_exact_amid_substring_siblings_matches_the_exact_device()
     {
         RequirePowerShell51();
@@ -490,7 +490,7 @@ public class WugResolverProcessTests
         Assert.Empty(summary.Unmatched);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Ip_search_with_zero_exact_only_substring_rows_reads_no_matching_device()
     {
         RequirePowerShell51();
@@ -516,7 +516,7 @@ public class WugResolverProcessTests
         Assert.Equal(0, summary.Ambiguous);      // substring-only IP rows must NOT count as an ambiguity
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Ip_search_with_two_exact_matches_reads_ambiguous_never_first_pick()
     {
         RequirePowerShell51();
@@ -543,7 +543,7 @@ public class WugResolverProcessTests
         Assert.Null(summary.Error);              // APVHOP resolved, so no all-failed / no lookup error
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Ip_search_error_reads_lookup_error_never_no_matching_device()
     {
         RequirePowerShell51();
@@ -565,7 +565,7 @@ public class WugResolverProcessTests
         Assert.Contains("stub search failed", summary.Error);      // carries the real IP-search error text
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Duplicate_short_name_is_ambiguous_regardless_of_result_order(bool reverse)
@@ -585,7 +585,7 @@ public class WugResolverProcessTests
         Assert.Equal(1, summary.Ambiguous);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Unique_full_name_disambiguates_short_name_but_is_still_uniqueness_checked()
     {
         RequirePowerShell51();
@@ -605,7 +605,7 @@ public class WugResolverProcessTests
         Assert.Equal(1, duplicateSummary.Ambiguous);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Repeated_rows_with_same_id_are_one_identity()
     {
         RequirePowerShell51();
@@ -615,7 +615,7 @@ public class WugResolverProcessTests
         Assert.Equal(0, summary.Ambiguous);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Short_exact_row_does_not_hide_second_fqdn_candidate()
     {
         RequirePowerShell51();
@@ -628,7 +628,7 @@ public class WugResolverProcessTests
         Assert.Equal(1, summary.Ambiguous);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Duplicate_display_name_across_distinct_ids_is_ambiguous()
     {
         RequirePowerShell51();
@@ -641,7 +641,7 @@ public class WugResolverProcessTests
         Assert.Equal(1, summary.Ambiguous);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("WEB.a.example", "WEB.a.example.other")]
     [InlineData("WEB.a.example.other", "WEB.a.example")]
     public async Task Dotted_prefixes_are_not_compatible_names(string query, string stored)
@@ -653,7 +653,7 @@ public class WugResolverProcessTests
         Assert.NotEqual(WugLookupOutcome.MatchedByName, DeviceFor(devices, query).Outcome);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("TULVMANHOUR", "10.20.0.1", "TULVMANHOUR")]
     [InlineData("Production server", "TULVMANHOUR.example", "TULVMANHOUR")]
     [InlineData("TULVMANHOUR", "polling-alias", "TULVMANHOUR")]
@@ -668,7 +668,7 @@ public class WugResolverProcessTests
         Assert.Equal(0, summary.Ambiguous);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("WEB.a.example", "WEB.a.example.other")]
     [InlineData("WEB.a.example.other", "WEB.a.example")]
     public async Task Conflicting_qualified_name_and_hostName_is_ambiguous(string name, string hostName)
@@ -681,7 +681,7 @@ public class WugResolverProcessTests
         Assert.Equal(1, summary.Ambiguous);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("<missing>")]
     [InlineData("")]
     [InlineData("0")]
@@ -698,7 +698,7 @@ public class WugResolverProcessTests
         Assert.Equal(1, summary.Ambiguous);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task Shipped_maintenance_script_mutates_only_distinct_unambiguous_ids_in_mixed_batch(bool enable)
@@ -727,7 +727,7 @@ public class WugResolverProcessTests
         Assert.False(result.Ok); // partial coverage is surfaced even though the two safe IDs were changed
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task Label_and_ip_hostname_matches_never_choose_among_distinct_ids(bool enable)
@@ -746,7 +746,7 @@ public class WugResolverProcessTests
         Assert.Equal(1, result.DevicesSet);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task One_element_array_id_never_reaches_mutation_api()
     {
         RequirePowerShell51();
@@ -757,7 +757,7 @@ public class WugResolverProcessTests
         Assert.Equal(0, result.DevicesSet);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Shipped_maintenance_script_partial_module_result_assumes_no_per_name_success()
     {
         RequirePowerShell51();

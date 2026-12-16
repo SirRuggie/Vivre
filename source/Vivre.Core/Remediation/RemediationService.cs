@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Management.Automation;
 using Vivre.Core.PowerShell;
+using static Vivre.Core.PowerShell.PSObjectReader;
 
 namespace Vivre.Core.Remediation;
 
@@ -25,7 +26,7 @@ public sealed class RemediationService : IRemediationService
         ArgumentException.ThrowIfNullOrWhiteSpace(serviceDisplayName);
 
         // Single-quote-escape the display name and match exactly (no wildcard semantics).
-        string script = StartServiceScript.Replace("__DN__", serviceDisplayName.Replace("'", "''"), StringComparison.Ordinal);
+        string script = StartServiceScript.Replace("__DN__", PsLiteral.Escape(serviceDisplayName), StringComparison.Ordinal);
         PSExecutionResult result = await RunAsync(host, script, credential, cancellationToken).ConfigureAwait(false);
         return ParseResult(result, $"Couldn't start '{serviceDisplayName}'");
     }
@@ -115,9 +116,7 @@ public sealed class RemediationService : IRemediationService
     }
 
     private Task<PSExecutionResult> RunAsync(string host, string script, PSCredential? credential, CancellationToken token) =>
-        HostName.IsLocal(host)
-            ? _powerShell.RunLocalAsync(script, token)
-            : _powerShell.RunRemoteAsync(host, script, credential, cancellationToken: token);
+        _powerShell.RunOnHostAsync(host, script, credential, token);
 
     /// <summary>Reads the single <c>{ ok; message }</c> result row, falling back to stderr on no output.</summary>
     private static RemediationResult ParseResult(PSExecutionResult result, string fallbackPrefix)
@@ -131,48 +130,6 @@ public sealed class RemediationService : IRemediationService
 
         return new RemediationResult(GetBool(row, "ok"), GetString(row, "message") ?? fallbackPrefix);
     }
-
-    // --- PSObject scalar readers (same shape as VitalsProbe's) ---
-
-    private static object? Value(PSObject row, string name) => row.Properties[name]?.Value;
-
-    private static bool GetBool(PSObject row, string name) => Value(row, name) is bool b && b;
-
-    private static string? GetString(PSObject row, string name)
-    {
-        object? value = Value(row, name);
-        return string.IsNullOrWhiteSpace(value?.ToString()) ? null : value!.ToString();
-    }
-
-    private static int? GetInt(PSObject row, string name) => Value(row, name) switch
-    {
-        null => null,
-        int i => i,
-        IConvertible c => Try(() => c.ToInt32(CultureInfo.InvariantCulture)),
-        _ => null,
-    };
-
-    private static long? GetLong(PSObject row, string name) => Value(row, name) switch
-    {
-        null => null,
-        long l => l,
-        IConvertible c => TryL(() => c.ToInt64(CultureInfo.InvariantCulture)),
-        _ => null,
-    };
-
-    private static double? GetDouble(PSObject row, string name) => Value(row, name) switch
-    {
-        null => null,
-        double d => d,
-        IConvertible c => TryD(() => c.ToDouble(CultureInfo.InvariantCulture)),
-        _ => null,
-    };
-
-    private static int? Try(Func<int> f) { try { return f(); } catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException) { return null; } }
-
-    private static long? TryL(Func<long> f) { try { return f(); } catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException) { return null; } }
-
-    private static double? TryD(Func<double> f) { try { return f(); } catch (Exception e) when (e is FormatException or InvalidCastException or OverflowException) { return null; } }
 
     // --- Embedded scripts (run via IPowerShellHost; __DN__/__PID__ replaced before sending) ---
 

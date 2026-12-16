@@ -2,8 +2,6 @@ using System.Windows;
 using Vivre.Core.Remediation;
 using Vivre.Desktop.ViewModels;
 using Wpf.Ui.Controls;
-using MessageBox = Wpf.Ui.Controls.MessageBox;
-using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 
 namespace Vivre.Desktop;
 
@@ -31,16 +29,8 @@ public partial class ComputerDetailWindow : FluentWindow
             return;
         }
 
-        var confirm = new MessageBox
-        {
-            Title = "Free up disk space",
-            Content = $"Clear TEMP, the Windows Update download cache, and the recycle bin on {vm.Computer.Name}?\n\n"
-                      + "This permanently deletes eligible temporary files and recycle-bin contents. Known Vivre staged packages are preserved. Cleanup waits for its service-recovery checks to finish once started.",
-            PrimaryButtonText = "Free up space",
-            CloseButtonText = "Cancel",
-        };
-
-        if (await confirm.ShowDialogAsync() == MessageBoxResult.Primary)
+        if (await Dialogs.ConfirmAsync("Free up disk space", $"Clear TEMP, the Windows Update download cache, and the recycle bin on {vm.Computer.Name}?\n\n"
+                      + "This permanently deletes eligible temporary files and recycle-bin contents. Known Vivre staged packages are preserved. Cleanup waits for its service-recovery checks to finish once started.", "Free up space"))
         {
             await vm.FreeDiskSpaceAsync();
         }
@@ -54,16 +44,8 @@ public partial class ComputerDetailWindow : FluentWindow
             return;
         }
 
-        var confirm = new MessageBox
-        {
-            Title = "End process",
-            Content = $"Force-end {process.Name} (PID {process.Id}) on {vm.Computer.Name}?\n\n"
-                      + "Unsaved work in that process is lost.",
-            PrimaryButtonText = "End process",
-            CloseButtonText = "Cancel",
-        };
-
-        if (await confirm.ShowDialogAsync() == MessageBoxResult.Primary)
+        if (await Dialogs.ConfirmAsync("End process", $"Force-end {process.Name} (PID {process.Id}) on {vm.Computer.Name}?\n\n"
+                      + "Unsaved work in that process is lost.", "End process"))
         {
             await vm.EndProcessAsync(process);
         }

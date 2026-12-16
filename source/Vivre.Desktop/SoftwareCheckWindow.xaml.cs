@@ -27,10 +27,10 @@ public partial class SoftwareCheckWindow : FluentWindow
 
     public SoftwareCheckWindow(WorkspaceViewModel vm, IReadOnlyList<Computer> computers, AppSettingsStore? settings = null)
     {
-        _settings = settings ?? new AppSettingsStore();
+        _vm = vm;
+        _settings = settings ?? vm.PersonalSettings;
         _serviceMap = LoadServiceMap();
         InitializeComponent();
-        _vm = vm;
         _computers = computers;
 
         Intro.Text = $"Check {computers.Count} machine(s) for an installed product. Type a product name "
@@ -47,9 +47,10 @@ public partial class SoftwareCheckWindow : FluentWindow
             // Rebuild as case-insensitive — a JSON round-trip resets the stored dictionary to ordinal.
             return new Dictionary<string, string>(_settings.Load().SoftwareServiceMap, StringComparer.OrdinalIgnoreCase);
         }
-        catch
+        catch (Exception ex)
         {
             // A settings read failure just means no remembered services — the field still works.
+            _vm.Activity.Warn(null, $"Software check: could not read remembered service names: {ex.Message}");
             return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
     }
@@ -137,7 +138,7 @@ public partial class SoftwareCheckWindow : FluentWindow
             RememberService(query, serviceName);
         }
 
-        _ = _vm.CheckSoftwareSelectedAsync(_computers, query, serviceName);
+        _vm.CheckSoftwareSelectedAsync(_computers, query, serviceName).Forget(_vm.Activity, "Software check");
         Close();
     }
 
@@ -155,9 +156,10 @@ public partial class SoftwareCheckWindow : FluentWindow
             s.SoftwareServiceMap = map;
             _settings.Save(s);
         }
-        catch
+        catch (Exception ex)
         {
-            // Remembering is a convenience; a save failure must not block the check.
+            // Remembering is a convenience; a save failure must not block the check, but say it wasn't saved.
+            _vm.Activity.Warn(null, $"Software check: could not remember the service name for '{product}': {ex.Message}");
         }
     }
 

@@ -9,7 +9,7 @@ public sealed class BundledScriptBehaviorTests
     private static readonly string PowerShell = Path.Combine(
         Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("WMI repository is consistent", 0, 1, true, "No action needed")]
     [InlineData("WMI repository is inconsistent", 1358, 3, true, "verified consistent")]
     [InlineData("localized response", -2147023538, 3, true, "verified consistent")]
@@ -32,7 +32,27 @@ public sealed class BundledScriptBehaviorTests
         Assert.Contains(expected, result.All, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Theory]
+    // The grid's Reboot column (VitalsProbe, ConfigMgrClient, HostRebootProbe) deliberately ignores
+    // PendingFileRenameOperations because it over-reports on long-uptime servers. The bundled scripts
+    // must not count it either, or "Restart - if reboot pending" force-reboots boxes the grid shows as
+    // not pending. Static content check, so it runs on every OS.
+    [Fact]
+    public void Reboot_pending_scripts_use_the_grid_signals_and_never_count_file_renames()
+    {
+        string[] restart = File.ReadAllLines(Script("Reboot", "Restart - if reboot pending.ps1"));
+        Assert.DoesNotContain(restart, line => line.Contains("PendingFileRenameOperations", StringComparison.Ordinal)
+            && line.Contains("$pending = $true", StringComparison.Ordinal));
+        string restartText = string.Join('\n', restart);
+        Assert.Contains(@"Component Based Servicing\RebootPending", restartText, StringComparison.Ordinal);
+        Assert.Contains(@"Auto Update\RebootRequired", restartText, StringComparison.Ordinal);
+        Assert.Contains("DetermineIfRebootPending", restartText, StringComparison.Ordinal);
+
+        string[] why = File.ReadAllLines(Script("Info", "Why is a reboot pending.ps1"));
+        Assert.DoesNotContain(why, line => line.Contains("PendingFileRenameOperations", StringComparison.Ordinal)
+            && line.Contains("$reasons +=", StringComparison.Ordinal));
+    }
+
+    [WindowsTheory]
     [InlineData("Count missing updates.ps1")]
     [InlineData("Download and install updates.ps1")]
     public void Wua_non_clean_search_never_reports_clean_inventory(string name)
@@ -48,7 +68,7 @@ public sealed class BundledScriptBehaviorTests
         Assert.DoesNotContain("No applicable updates", result.All, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Cache_reset_reports_failed_phase_and_successful_recovery()
     {
         string body = "$stop={}; $reset={throw 'rename denied'}; $start={'RECOVERED'}; " +
@@ -62,7 +82,7 @@ public sealed class BundledScriptBehaviorTests
         Assert.Contains("RECOVERED", result.All, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Cache_reset_reports_operation_and_recovery_failures_together()
     {
         string body = "$stop={throw 'stop denied'}; $reset={}; $start={throw 'start denied'}; " +
@@ -76,7 +96,7 @@ public sealed class BundledScriptBehaviorTests
         Assert.Contains("service recovery failed", result.All, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Cache_reset_default_recovery_attempts_both_services_when_first_start_fails()
     {
         string body = "$global:started=[Collections.Generic.List[string]]::new(); " +

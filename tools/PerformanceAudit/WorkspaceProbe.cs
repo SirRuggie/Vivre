@@ -351,6 +351,7 @@ internal static class WorkspaceProbe
             reaper: null!,
             forceReboot: null!,
             bootTime: null!,
+            operations: new Vivre.Core.Operations.HostOperationCoordinator(),
             adLinuxLabels: adLinuxLabels,
             appSettings: (Vivre.Desktop.AppSettingsStore)Activator.CreateInstance(typeof(Vivre.Desktop.AppSettingsStore),
                 BindingFlags.NonPublic | BindingFlags.Instance, null, [Path.Combine(settings, "personal.json"), null], null)!,

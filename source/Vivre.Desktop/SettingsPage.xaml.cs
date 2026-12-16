@@ -10,8 +10,6 @@ using Vivre.Core.Credentials;
 using Vivre.Core.Updates;
 using Vivre.Desktop.ViewModels;
 using Wpf.Ui.Controls;
-using MessageBox = Wpf.Ui.Controls.MessageBox;
-using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 
 namespace Vivre.Desktop;
 
@@ -114,13 +112,7 @@ public partial class SettingsPage : UserControl
 
         if (_credVm.UseExplicitCredentials && string.IsNullOrWhiteSpace(_credVm.UserName))
         {
-            var warn = new MessageBox
-            {
-                Title = "Username required",
-                Content = "Enter a username for the explicit credential, or choose \"Use my Windows login\".",
-                CloseButtonText = "OK",
-            };
-            await warn.ShowDialogAsync();
+            await Dialogs.InformAsync("Username required", "Enter a username for the explicit credential, or choose \"Use my Windows login\".");
             UserNameBox.Focus();
             return;
         }
@@ -382,13 +374,7 @@ public partial class SettingsPage : UserControl
 
             if (result.Identity is MsuIdentityResult.Refused refused)
             {
-                var box = new MessageBox
-                {
-                    Title = "Couldn't read the package",
-                    Content = refused.Reason,
-                    CloseButtonText = "OK",
-                };
-                await box.ShowDialogAsync();
+                await Dialogs.InformAsync("Couldn't read the package", refused.Reason);
                 return;
             }
 
@@ -445,13 +431,7 @@ public partial class SettingsPage : UserControl
             // This is an async void handler — an escaping exception would crash the app from a Settings
             // button (e.g. a locked settings.json making Load() throw). Surface it instead; nothing persisted.
             _log?.Warn(null, $"Read from package failed: {ex.Message}");
-            var box = new MessageBox
-            {
-                Title = "Couldn't read the package",
-                Content = ex.Message,
-                CloseButtonText = "OK",
-            };
-            await box.ShowDialogAsync();
+            await Dialogs.InformAsync("Couldn't read the package", ex.Message);
         }
         finally
         {
@@ -518,15 +498,8 @@ public partial class SettingsPage : UserControl
             return;
         }
 
-        var confirm = new MessageBox
-        {
-            Title = "Clear CU lane list",
-            Content = $"Remove all {_stagedHosts.Count} machine(s) from the CU lane list? "
-                      + "They'll patch via normal Windows Update.",
-            PrimaryButtonText = "Clear all",
-            CloseButtonText = "Cancel",
-        };
-        if (await confirm.ShowDialogAsync() != MessageBoxResult.Primary)
+        if (!await Dialogs.ConfirmAsync("Clear CU lane list", $"Remove all {_stagedHosts.Count} machine(s) from the CU lane list? "
+                      + "They'll patch via normal Windows Update.", "Clear all"))
         {
             return;
         }
@@ -605,13 +578,9 @@ public partial class SettingsPage : UserControl
         catch (Exception ex)
         {
             _log?.Error(null, $"Couldn't save shared settings to C:\\ProgramData\\Vivre\\settings.json. {ex.Message}");
-            _ = new MessageBox
-            {
-                Title = "Couldn't save shared settings",
-                Content = "The change couldn't be saved to the machine-wide settings file "
-                          + $"(C:\\ProgramData\\Vivre\\settings.json), so it won't stick:\n\n{ex.Message}",
-                CloseButtonText = "OK",
-            }.ShowDialogAsync();
+            Dialogs.InformAsync("Couldn't save shared settings",
+                "The change couldn't be saved to the machine-wide settings file "
+                + $"(C:\\ProgramData\\Vivre\\settings.json), so it won't stick:\n\n{ex.Message}").Forget(_log, "Settings save notice");
             return false;
         }
     }

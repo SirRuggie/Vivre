@@ -1,5 +1,7 @@
 using System.Management.Automation;
 using Vivre.Core.PowerShell;
+using static Vivre.Core.PowerShell.PSObjectReader;
+using Vivre.Core.Remoting;
 
 namespace Vivre.Core.Sccm;
 
@@ -15,10 +17,8 @@ public sealed class ConfigMgrClient : IConfigMgrClient
         PSCredential? credential = null,
         CancellationToken cancellationToken = default)
     {
-        PSExecutionResult result = IsLocal(host)
-            ? await _powerShell.RunLocalAsync(HealthScript, cancellationToken).ConfigureAwait(false)
-            : await _powerShell.RunRemoteAsync(host, HealthScript, credential, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
+        PSExecutionResult result = await _powerShell.RunOnHostAsync(host, HealthScript, credential, cancellationToken)
+            .ConfigureAwait(false);
 
         return Parse(result);
     }
@@ -39,10 +39,8 @@ public sealed class ConfigMgrClient : IConfigMgrClient
             '{{action.CompletionMessage}}'
             """;
 
-        PSExecutionResult result = IsLocal(host)
-            ? await _powerShell.RunLocalAsync(script, cancellationToken).ConfigureAwait(false)
-            : await _powerShell.RunRemoteAsync(host, script, credential, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
+        PSExecutionResult result = await _powerShell.RunOnHostAsync(host, script, credential, cancellationToken)
+            .ConfigureAwait(false);
 
         if (result.HadErrors || result.Output.Count == 0)
         {
@@ -77,20 +75,6 @@ public sealed class ConfigMgrClient : IConfigMgrClient
             ClientSdkFailed: GetBool(row, "ClientSdkFailed"));
     }
 
-    private static DateTime? GetDateTime(PSObject row, string name) =>
-        row.Properties[name]?.Value is DateTime dt ? dt : null;
-
-    private static string? GetString(PSObject row, string name)
-    {
-        object? value = row.Properties[name]?.Value;
-        return string.IsNullOrWhiteSpace(value?.ToString()) ? null : value!.ToString();
-    }
-
-    private static bool GetBool(PSObject row, string name) =>
-        row.Properties[name]?.Value is bool b && b;
-
-    private static bool? GetNullableBool(PSObject row, string name) =>
-        row.Properties[name]?.Value is bool b ? b : null;
 
     // Modernized from the legacy cm12 HealthCheck.ps.txt: Get-WmiObject -> CIM cmdlets
     // (Get-WmiObject doesn't exist in PowerShell 7, which the SDK host runs). Adds the
@@ -98,7 +82,7 @@ public sealed class ConfigMgrClient : IConfigMgrClient
     // object instead of the old semicolon-delimited string. SMS_Client is queried with
     // -ErrorAction Stop so a non-ConfigMgr target produces a terminating error (caught
     // by the host as HadErrors / no output) rather than silently returning blanks.
-    internal const string HealthScript = """
+    internal const string HealthScript = $$"""
         $client = Get-CimInstance -Namespace 'ROOT\ccm' -ClassName SMS_Client -ErrorAction Stop
 
         # Site code: read SMS_Authority.Name ("SMS:<site>") rather than calling
@@ -142,13 +126,11 @@ public sealed class ConfigMgrClient : IConfigMgrClient
         $lastBoot = $null
         try { $lastBoot = (Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop).LastBootUpTime } catch { }
 
-        $componentReboot = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
-        # PendingFileRenameOperations is intentionally excluded — it over-reports on long-uptime servers
-        # (benign AV/installer file ops), which made every row show a pending reboot. The Windows Update
-        # reboot key + CBS + SCCM's own DetermineIfRebootPending are the reliable signals.
-        $wuReboot = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'
+        # Shared OS signals (CBS, Windows Update, pending rename; never PendingFileRenameOperations) — the same
+        # definition the monitor's reboot probe and Vitals use — plus SCCM's own reboot answers.
+        {{PendingRebootSignals.Fragment}}
 
-        $rebootRequired = $ccmReboot -or $ccmHardReboot -or $patchReboot -or $componentReboot -or $wuReboot
+        $rebootRequired = $ccmReboot -or $ccmHardReboot -or $patchReboot -or $osRebootPending
         # Isolated like $lastBoot — but the FAILED-query case must stay distinguishable from the
         # healthy zero-result: -ErrorAction Stop makes a real WMI failure throw (leaving the $null
         # seed = unknown, the grey "?"), while a successful query with no explorer.exe still yields

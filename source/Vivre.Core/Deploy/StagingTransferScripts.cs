@@ -1,5 +1,7 @@
 using System.Text;
 
+using Vivre.Core.PowerShell;
+
 namespace Vivre.Core.Deploy;
 
 /// <summary>Builds PowerShell 5.1 scripts for an ownership-scoped remote ZIP transfer.</summary>
@@ -254,5 +256,5 @@ internal static class StagingTransferScripts
         return parsed.ToString("N");
     }
 
-    private static string Quote(string value) => "'" + value.Replace("'", "''") + "'";
+    private static string Quote(string value) => PsLiteral.Quote(value);
 }

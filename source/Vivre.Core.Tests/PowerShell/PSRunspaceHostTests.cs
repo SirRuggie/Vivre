@@ -101,14 +101,9 @@ public class PSRunspaceHostTests
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Embedded_runtime_can_import_inbox_scheduled_tasks_module_by_system_path()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         string? policyPreferenceBefore = Environment.GetEnvironmentVariable("PSExecutionPolicyPreference");
         PSExecutionResult effectivePolicyBeforeResult = await _host.RunLocalAsync("Get-ExecutionPolicy");
         string effectivePolicyBefore = Assert.Single(effectivePolicyBeforeResult.Output).ToString();

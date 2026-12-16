@@ -5,6 +5,7 @@ using System.IO;
 using System.Management.Automation;
 using Vivre.Core.Operations;
 using Vivre.Core.PowerShell;
+using static Vivre.Core.PowerShell.PSObjectReader;
 
 namespace Vivre.Core.Deploy;
 
@@ -35,13 +36,14 @@ public sealed class DeploymentService : IDeploymentService
     /// <param name="powerShell">The remoting host all transport goes through.</param>
     public DeploymentService(
         IPowerShellHost powerShell,
-        HostOperationCoordinator? operations = null,
-        ProtectedStagingPathRegistry? protectedPaths = null,
+        HostOperationCoordinator operations,
+        ProtectedStagingPathRegistry protectedPaths,
         StagingTransferJournal? transfers = null)
     {
         _powerShell = powerShell;
-        _operations = operations ?? new HostOperationCoordinator();
-        _protectedPaths = protectedPaths ?? new ProtectedStagingPathRegistry();
+        // Required: both are app-wide and shared with patching/cleanup; private copies would split them.
+        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
+        _protectedPaths = protectedPaths ?? throw new ArgumentNullException(nameof(protectedPaths));
         _transfers = transfers ?? new StagingTransferJournal();
     }
 
@@ -433,18 +435,6 @@ public sealed class DeploymentService : IDeploymentService
             ? $"Couldn't stage to {host}: {winrmError}"
             : $"Couldn't stage to {host}: {winrmError} (SMB was tried first: {smbError})";
         return new StageResult(false, null, message);
-    }
-
-    // --- PSObject scalar readers (same shape as VitalsProbe / RemediationService) ---
-
-    private static object? Value(PSObject row, string name) => row.Properties[name]?.Value;
-
-    private static bool GetBool(PSObject row, string name) => Value(row, name) is bool b && b;
-
-    private static string? GetString(PSObject row, string name)
-    {
-        object? value = Value(row, name);
-        return string.IsNullOrWhiteSpace(value?.ToString()) ? null : value!.ToString();
     }
 
     private sealed record SmbAttempt(StageResult Result, bool SafeToFallback);

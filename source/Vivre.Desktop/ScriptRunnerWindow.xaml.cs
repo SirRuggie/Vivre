@@ -10,8 +10,6 @@ using Vivre.Desktop.ViewModels;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Highlighting.Xshd;
 using Wpf.Ui.Controls;
-using MessageBox = Wpf.Ui.Controls.MessageBox;
-using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 
 namespace Vivre.Desktop;
 
@@ -29,7 +27,7 @@ public partial class ScriptRunnerWindow : FluentWindow
     private ScriptFile? _loadedScript;
     private bool _changingSelection;
 
-    public ScriptRunnerWindow(IReadOnlyList<Computer> targets, IPowerShellHost powerShell, CredentialStore credentials, Core.Logging.IActivityLog activity, IScriptLibrary library, ScriptFile? initialScript = null, Vivre.Core.Operations.HostOperationCoordinator? operations = null)
+    public ScriptRunnerWindow(IReadOnlyList<Computer> targets, IPowerShellHost powerShell, CredentialStore credentials, Core.Logging.IActivityLog activity, IScriptLibrary library, Vivre.Core.Operations.HostOperationCoordinator operations, ScriptFile? initialScript = null)
     {
         InitializeComponent();
 
@@ -118,17 +116,10 @@ public partial class ScriptRunnerWindow : FluentWindow
         {
             if (risk != ScriptOperationRisk.ReadOnly)
             {
-                var confirm = new MessageBox
-                {
-                    Title = risk == ScriptOperationRisk.Reboot ? "Run reboot script" : "Run script that can change machines",
-                    Content = $"Run the captured script on {_viewModel.Targets.Count} selected machine(s)? "
+                if (!await Dialogs.ConfirmAsync(risk == ScriptOperationRisk.Reboot ? "Run reboot script" : "Run script that can change machines", $"Run the captured script on {_viewModel.Targets.Count} selected machine(s)? "
                         + (risk == ScriptOperationRisk.Reboot
                             ? "This can restart machines and interrupt sessions. Unsaved work may be lost."
-                            : "Custom or mutating scripts can change services, delete files or restart machines. Review the script before proceeding; unsaved work may be lost."),
-                    PrimaryButtonText = $"Run on {_viewModel.Targets.Count}",
-                    CloseButtonText = "Cancel",
-                };
-                if (await confirm.ShowDialogAsync() != MessageBoxResult.Primary) return;
+                            : "Custom or mutating scripts can change services, delete files or restart machines. Review the script before proceeding; unsaved work may be lost."), $"Run on {_viewModel.Targets.Count}")) return;
             }
             if (_viewModel.RunCommand.CanExecute(script)) _viewModel.RunCommand.Execute(script);
         }
@@ -167,15 +158,7 @@ public partial class ScriptRunnerWindow : FluentWindow
             return;
         }
 
-        var confirm = new MessageBox
-        {
-            Title = "Delete script",
-            Content = $"Delete '{script.Name}' from your library? This can't be undone.",
-            PrimaryButtonText = "Delete",
-            CloseButtonText = "Cancel",
-        };
-
-        if (await confirm.ShowDialogAsync() == MessageBoxResult.Primary)
+        if (await Dialogs.ConfirmAsync("Delete script", $"Delete '{script.Name}' from your library? This can't be undone.", "Delete"))
         {
             try
             {
@@ -196,10 +179,9 @@ public partial class ScriptRunnerWindow : FluentWindow
     private void OnResetScript(object sender, RoutedEventArgs e)
     {
         if (_viewModel.SelectedScript is not { } script || !_viewModel.CanResetSelectedScript) return;
-        if (System.Windows.MessageBox.Show(this,
+        if (!Dialogs.Confirm(this, "Reset built-in script",
             $"Replace your edited copy of '{script.Name}' with the current built-in version?",
-            "Reset built-in script", System.Windows.MessageBoxButton.OKCancel,
-            System.Windows.MessageBoxImage.Warning) != System.Windows.MessageBoxResult.OK) return;
+            okCancel: true, defaultAccept: true)) return;
         try
         {
             _changingSelection = true;
@@ -266,9 +248,7 @@ public partial class ScriptRunnerWindow : FluentWindow
     private ScriptEditChoice PromptUnsavedChanges()
     {
         if (UnsavedChangesPromptOverride is not null) return UnsavedChangesPromptOverride();
-        System.Windows.MessageBoxResult result = System.Windows.MessageBox.Show(this,
-            "Save changes to the current script before continuing?", "Unsaved script changes",
-            System.Windows.MessageBoxButton.YesNoCancel, System.Windows.MessageBoxImage.Warning);
+        System.Windows.MessageBoxResult result = Dialogs.AskSaveChanges(this);
         return result switch
         {
             System.Windows.MessageBoxResult.Yes => ScriptEditChoice.Save,
@@ -280,8 +260,7 @@ public partial class ScriptRunnerWindow : FluentWindow
     private void ShowError(string title, string message)
     {
         if (ErrorPresenterOverride is not null) ErrorPresenterOverride(title, message);
-        else System.Windows.MessageBox.Show(this, message, title,
-            System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+        else Dialogs.Notify(this, title, message, System.Windows.MessageBoxImage.Error);
     }
 
     private void OnLibraryRefreshed(object? sender, EventArgs e)

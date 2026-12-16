@@ -27,7 +27,7 @@
     </WrapPanel>
    <WrapPanel>
     <ui:Button x:Name="ReviewQueueButton" Style="{StaticResource ToolbarButtonStyle}" Content="{Binding ReviewLabel}" Icon="{ui:SymbolIcon Person24}" Click="OnReview" IsEnabled="{Binding HasPendingReview}" ToolTip="Review pending matches across all entries, including filtered-out rows."/>
-    <ui:Button x:Name="CopyResolvedButton" Style="{StaticResource ToolbarButtonStyle}" Icon="{ui:SymbolIcon Copy24}" Content="Copy all resolved emails" Click="OnCopyResolved" IsEnabled="{Binding CanCopyResolved}" ToolTip="Copy unique resolved emails across all entries, including filtered-out rows."/>
+    <ui:Button x:Name="CopyResolvedButton" Style="{StaticResource ToolbarButtonStyle}" Icon="{ui:SymbolIcon Copy24}" Content="Copy all resolved emails" Click="OnCopyResolved" IsEnabled="{Binding CanCopyResolved}" ToolTipService.ShowOnDisabled="True" ToolTip="Copy unique resolved emails across all entries, including filtered-out rows. Available once adding and lookup have finished; unresolved entries are left out."/>
     <ui:Button Style="{StaticResource ToolbarButtonStyle}" Icon="{ui:SymbolIcon Stop24}" Content="Stop" Click="OnStop" IsEnabled="{Binding CanStop}"/>
     <ui:Button Style="{StaticResource ToolbarButtonStyle}" Icon="{ui:SymbolIcon MoreHorizontal24}" Content="Actions ▾" Click="OnActions"/>
    </WrapPanel>

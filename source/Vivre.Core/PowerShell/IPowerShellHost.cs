@@ -76,6 +76,21 @@ public interface IPowerShellHost
         bool background = false);
 
     /// <summary>
+    /// The one local-vs-remote dispatch: runs <paramref name="script"/> in a local runspace when
+    /// <paramref name="host"/> is this machine (<see cref="HostName.IsLocal"/>), otherwise over WinRM with the
+    /// default port/SSL. Callers that need another port, SSL or a streaming/capture variant call those directly.
+    /// </summary>
+    Task<PSExecutionResult> RunOnHostAsync(
+        string host,
+        string script,
+        PSCredential? credential = null,
+        CancellationToken cancellationToken = default,
+        bool background = false) =>
+        HostName.IsLocal(host)
+            ? RunLocalAsync(script, cancellationToken)
+            : RunRemoteAsync(host, script, credential, cancellationToken: cancellationToken, background: background);
+
+    /// <summary>
     /// Runs <paramref name="script"/> on <paramref name="host"/> over WinRM and invokes
     /// <paramref name="onOutput"/> for each <see cref="PSObject"/> emitted by the script
     /// as it arrives — not buffered until completion. The caller uses this for live

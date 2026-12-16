@@ -32,6 +32,14 @@ public interface IActivityLog
     void Error(string? machine, string message, string? origin) => Error(machine, message);
 
     /// <summary>
+    /// An error whose full exception (type, message, stack trace, inner exceptions) is written to the durable
+    /// log file, while the on-screen entry keeps the short <paramref name="message"/>. For unexpected faults,
+    /// where "Type: Message" alone can't say where it failed. Default forwards to the short form so test
+    /// doubles need no change.
+    /// </summary>
+    void ErrorWithDetail(string? machine, string message, Exception exception) => Error(machine, message);
+
+    /// <summary>
     /// A high-volume diagnostic breadcrumb: file-only in the Desktop implementation, NEVER mirrored to the UI
     /// panel (it would drown the operator-facing history). Used by long-running state machines (the reboot
     /// wave) to leave a durable per-beat trace in the daily log for post-hoc diagnosis. Default no-op so

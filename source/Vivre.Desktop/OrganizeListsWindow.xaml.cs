@@ -18,9 +18,8 @@ public partial class OrganizeListsWindow : Wpf.Ui.Controls.FluentWindow
     {
         InitializeComponent();
         _workspace = workspace;
-        _confirmRemove = confirmRemove ?? ((owner, folder) => System.Windows.MessageBox.Show(owner,
-            $"Remove the folder '{folder}'? Its lists will stay available at the top level.", "Remove list folder",
-            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
+        _confirmRemove = confirmRemove ?? ((owner, folder) => Dialogs.Confirm(owner, "Remove list folder",
+            $"Remove the folder '{folder}'? Its lists will stay available at the top level.", MessageBoxImage.Question));
         FolderChoice.Configure(() => workspace.SavedListFolders(workspace.SavedLists()), workspace.CreateListFolder);
         FolderChoice.FolderChanged += (_, _) => UpdateButtons();
         Reload();

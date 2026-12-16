@@ -25,18 +25,18 @@
     <!-- PowerShell hosting. Pin the exact audited/restored build so a later 7.6.x
          release cannot silently change the runtime dependency graph. Native replacement for the legacy
          System.Management.Automation 3.0 / sccmclictr.automation references. -->
-    <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.7" />
+    <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.11" />
     <!-- CIM/WMI. Used for EnableWinRM over DCOM (DComSessionOptions) — a channel
          that does NOT require WinRM, which is the whole point of that action. -->
     <PackageReference Include="Microsoft.Management.Infrastructure" Version="3.0.0" />
     <!-- DPAPI (ProtectedData) for the Cross-Domain RDP saved passwords — not in the BCL on modern .NET.
          Windows-only; this is a Windows-only tool. Encrypts per Windows user (CurrentUser scope).
-         Pinned to 10.0.5 to match the version PowerShell.SDK already pulls in transitively (avoids NU1605). -->
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.5" />
+         Pinned at or above the version PowerShell.SDK pulls in transitively (avoids NU1605). -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
     <!-- Pin patched cryptography dependencies above the PowerShell SDK transitive versions.
-         October 2026 advisories require 10.0.13 for Xml and Pkcs. -->
-    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.13" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+         October 2026 advisories require 10.0.13 or later for Xml and Pkcs; kept on the latest 10.0.x servicing patch. -->
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.16" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

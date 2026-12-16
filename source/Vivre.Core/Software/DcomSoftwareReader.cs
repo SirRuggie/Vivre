@@ -1,5 +1,6 @@
 using Microsoft.Management.Infrastructure;
 using Microsoft.Management.Infrastructure.Options;
+using Vivre.Core.Remoting;
 
 namespace Vivre.Core.Software;
 
@@ -17,7 +18,7 @@ namespace Vivre.Core.Software;
 /// </remarks>
 public sealed class DcomSoftwareReader : IDcomSoftwareReader
 {
-    private static readonly TimeSpan CimTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan CimTimeout = DcomSession.DefaultTimeout;
     private const uint HklmHive = 0x80000002;
     private const string Hive1UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
     private const string Hive2UninstallKey = @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall";
@@ -43,15 +44,9 @@ public sealed class DcomSoftwareReader : IDcomSoftwareReader
         try
         {
             // No explicit credential: ambient Windows identity, exactly like the other Dcom* readers.
-            using var options = new DComSessionOptions { Timeout = CimTimeout };
-            using CimSession? session = _provider is null ? CimSession.Create(host, options) : null;
-            using var cimOptions = new CimOperationOptions
-            {
-                Timeout = CimTimeout,
-                CancellationToken = ct,
-            };
-
-            IDcomSoftwareProvider provider = _provider ?? new CimSoftwareProvider(session!, cimOptions);
+            // A test-injected provider never opens a real session.
+            using DcomSession? dcom = _provider is null ? DcomSession.Open(host, CimTimeout, ct) : null;
+            IDcomSoftwareProvider provider = _provider ?? new CimSoftwareProvider(dcom!.Session, dcom.Options);
             (bool found, string? name, string? version, string? queryWarning) = ReadInstalled(provider, query, ct);
             (string? serviceState, string? serviceError) = ReadServiceState(provider, serviceName, ct);
             return new SoftwareCheckResult(found, name, version, serviceState, queryWarning, serviceError);

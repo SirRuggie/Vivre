@@ -84,7 +84,7 @@ public sealed class StagingArchiveTests : IDisposable
         Assert.Empty(Directory.GetFiles(archiveDirectory));
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Folder_with_reparse_point_is_rejected_and_temporary_archive_is_removed()
     {
         string source = Path.Combine(_root, "source");

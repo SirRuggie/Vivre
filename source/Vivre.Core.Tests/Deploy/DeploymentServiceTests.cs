@@ -29,7 +29,7 @@ public class DeploymentServiceTests : IDisposable
         File.WriteAllText(_sourceMsi, "dummy installer bytes");
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Smb_success_reports_the_target_and_never_touches_winrm()
     {
         var host = new FakeHost { SmbResult = Row(("ok", true)) };
@@ -44,7 +44,7 @@ public class DeploymentServiceTests : IDisposable
         Assert.False(host.RemoteCalled);   // SMB worked — no fallback
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Smb_copy_runs_locally_maps_the_share_and_passes_the_credential_as_a_parameter()
     {
         var ss = new SecureString();
@@ -68,7 +68,7 @@ public class DeploymentServiceTests : IDisposable
         Assert.DoesNotContain("ConvertTo-Json", host.SmbScript);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Smb_blocked_falls_back_to_winrm_and_succeeds()
     {
         string source = NewTempFile();
@@ -94,7 +94,7 @@ public class DeploymentServiceTests : IDisposable
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Smb_and_winrm_both_fail_reports_both_causes()
     {
         string source = NewTempFile();
@@ -120,7 +120,7 @@ public class DeploymentServiceTests : IDisposable
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Winrm_fallback_chunks_the_payload_verifies_hash_and_expands_running_nothing()
     {
         string source = NewTempFile();
@@ -217,7 +217,7 @@ public class DeploymentServiceTests : IDisposable
         finally { Directory.Delete(root, true); }
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Ambiguous_smb_result_does_not_retry_through_winrm()
     {
         var host = new FakeHost { SmbResult = new PSExecutionResult([], [], [], HadErrors: false) };
@@ -227,7 +227,7 @@ public class DeploymentServiceTests : IDisposable
         Assert.False(host.RemoteCalled);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Generated_publication_script_executes_under_windows_powershell_51()
     {
         string root = Path.Combine(Path.GetTempPath(), $"VivreStagePs51_{Guid.NewGuid():N}");
@@ -346,6 +346,7 @@ public class DeploymentServiceTests : IDisposable
 
     private DeploymentService Service(IPowerShellHost host) => new(
         host,
+        operations: new Vivre.Core.Operations.HostOperationCoordinator(),
         protectedPaths: new Vivre.Core.Operations.ProtectedStagingPathRegistry(
             Path.Combine(_registryRoot, $"{Guid.NewGuid():N}.json")),
         transfers: new StagingTransferJournal(Path.Combine(_registryRoot, "transfers")));

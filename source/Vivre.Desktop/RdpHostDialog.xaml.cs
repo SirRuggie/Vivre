@@ -43,6 +43,24 @@ public partial class RdpHostDialog : FluentWindow
 
     public string? UserName => string.IsNullOrWhiteSpace(UserBox.Text) ? null : UserBox.Text.Trim();
 
+    /// <summary>Add mode only: the target-folder / inherited-login line shown above the fields. Setting it
+    /// also turns on the add-only rule that a user name needs a password (on edit, blank keeps the saved one).</summary>
+    public string? AddContext
+    {
+        get => _addContext;
+        init
+        {
+            _addContext = value;
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                ContextText.Text = value;
+                ContextText.Visibility = Visibility.Visible;
+            }
+        }
+    }
+
+    private readonly string? _addContext;
+
     /// <summary>Null when left blank (keep existing / no password).</summary>
     public string? Password => PasswordBox.Password.Length == 0 ? null : PasswordBox.Password;
 
@@ -57,6 +75,12 @@ public partial class RdpHostDialog : FluentWindow
         if (!int.TryParse(PortBox.Text, out int p) || p is < 1 or > 65535)
         {
             ShowError("Port must be a number between 1 and 65535.");
+            return;
+        }
+
+        if (_addContext is not null && !string.IsNullOrWhiteSpace(UserBox.Text) && PasswordBox.Password.Length == 0)
+        {
+            ShowError("Enter the password, or clear the user name to use the folder's login.");
             return;
         }
 

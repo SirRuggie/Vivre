@@ -77,6 +77,12 @@ public partial class MainWindow : FluentWindow
     {
         InitializeComponent();
         PeopleStatusBarHost.Content = PeopleSection.TakeStatusBar();
+
+        // A focus change hands each Updates dock grid a new machine's owned view; filter it on arrival.
+        // MainWindow lives for the whole app, so these subscriptions never need removing.
+        var itemsSource = DependencyPropertyDescriptor.FromProperty(ItemsControl.ItemsSourceProperty, typeof(ItemsControl));
+        itemsSource.AddValueChanged(ApplicableUpdatesGrid, (_, _) => ApplyUpdateFilterTo(ApplicableUpdatesGrid));
+        itemsSource.AddValueChanged(InstalledUpdatesGrid, (_, _) => ApplyUpdateFilterTo(InstalledUpdatesGrid));
         Loaded += OnWindowLoaded;
         Closed += OnWindowClosed;
     }
@@ -130,7 +136,7 @@ public partial class MainWindow : FluentWindow
         // states, two code generations) — keep it for any future layout-drift suspicion.
         if (Environment.GetEnvironmentVariable("VIVRE_LAYOUT_PROBE") == "1")
         {
-            _ = RunLayoutProbeAsync();
+            RunLayoutProbeAsync().Forget(Log, "Layout probe");
         }
     }
 
@@ -624,8 +630,7 @@ public partial class MainWindow : FluentWindow
             return;
         }
         if (Shell is { } exitShell && !WorkspaceListActions.ConfirmExit(exitShell.AllTabs, message =>
-            System.Windows.MessageBox.Show(this, message, "Exit Vivre", System.Windows.MessageBoxButton.YesNo,
-                MessageBoxImage.Warning, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes))
+            Dialogs.Confirm(this, "Exit Vivre", message)))
         {
             e.Cancel = true;
             return;
@@ -642,8 +647,7 @@ public partial class MainWindow : FluentWindow
             : $"Saving preferences failed: {result.Failure?.Message ?? "unknown storage error"}";
         string message = detail + "\n\nYour latest preferences may not survive restart. After reopening Vivre, resolve the storage problem and reapply any missing preferences.";
         Log?.Error(null, message);
-        System.Windows.MessageBox.Show(this, message, "Preferences may not be saved",
-            System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+        Dialogs.Notify(this, "Preferences may not be saved", message);
     }
 
     private void OnWindowClosed(object? sender, EventArgs e)
@@ -830,7 +834,7 @@ public partial class MainWindow : FluentWindow
             HideDock();
         }
 
-        ApplyUpdateFilter((Shell?.SelectedTab as WorkspaceViewModel)?.FocusedComputer);
+        ApplyUpdateFilter();
     }
 
     private void ShowDock()
@@ -960,33 +964,26 @@ public partial class MainWindow : FluentWindow
     private void OnUpdateFilterChanged(object sender, TextChangedEventArgs e)
     {
         _updateFilter = (sender as System.Windows.Controls.TextBox)?.Text?.Trim() ?? string.Empty;
-        ApplyUpdateFilter((Shell?.SelectedTab as WorkspaceViewModel)?.FocusedComputer);
+        ApplyUpdateFilter();
     }
 
-    private void ApplyUpdateFilter(Computer? focused)
+    // The dock grids bind through OwnedCollectionViewConverter, so each grid's ItemsSource is a view
+    // owned by the dock: filtering it never touches the list's shared default view (the Details window
+    // binds the same lists). Re-applied whenever focus moves and a grid gets a new machine's view.
+    private void ApplyUpdateFilter()
     {
-        if (focused is null) return;
-
-        ApplyUpdateFilterTo(focused.ApplicableUpdates);
-        ApplyUpdateFilterTo(focused.InstalledUpdates);
+        ApplyUpdateFilterTo(ApplicableUpdatesGrid);
+        ApplyUpdateFilterTo(InstalledUpdatesGrid);
     }
 
-    private void ApplyUpdateFilterTo(System.Collections.IEnumerable collection)
+    private void ApplyUpdateFilterTo(ItemsControl? grid)
     {
-        ICollectionView? view = System.Windows.Data.CollectionViewSource.GetDefaultView(collection);
-        if (view is null) return;
+        if (grid?.ItemsSource is not ICollectionView view) return;
 
-        if (_updateFilter.Length == 0)
-        {
-            view.Filter = null;
-        }
-        else
-        {
-            string f = _updateFilter;
-            view.Filter = o => o is Vivre.Core.Updates.SelectableUpdate u
-                && ((u.Kb?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false)
-                    || (u.Title?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false));
-        }
+        string f = _updateFilter;
+        view.Filter = f.Length == 0
+            ? null
+            : o => o is Vivre.Core.Updates.SelectableUpdate u && Vivre.Core.Updates.UpdateChecklistFilter.Matches(u, f);
     }
 
     private async void OnUninstallChecked(object sender, RoutedEventArgs e)
@@ -996,17 +993,17 @@ public partial class MainWindow : FluentWindow
         int count = c.InstalledUpdates.Count(u => u.IsSelected && u.IsUninstallable);
         if (count == 0) return;
 
-        var confirm = new MessageBox
-        {
-            Title = "Uninstall updates",
-            Content = $"Uninstall {count} update(s) from {c.Name}?\n\n"
-                      + "This may require a reboot. Use with care — once removed, some updates "
-                      + "can't be reinstalled through normal scans (Windows may consider them superseded).",
-            PrimaryButtonText = "Uninstall",
-            CloseButtonText = "Cancel",
-        };
+        // Ticked updates the filter hides are still uninstalled — say so rather than act on rows
+        // the operator can't see without telling them.
+        int hidden = Vivre.Core.Updates.UpdateChecklistFilter.HiddenSelectedUninstallable(c.InstalledUpdates, _updateFilter);
+        string hiddenNote = hidden == 0
+            ? string.Empty
+            : $"{hidden} of them {(hidden == 1 ? "is" : "are")} hidden by the filter \"{_updateFilter}\". Clear the filter to review them.\n\n";
 
-        if (await confirm.ShowDialogAsync() == MessageBoxResult.Primary)
+        if (await Dialogs.ConfirmAsync("Uninstall updates", $"Uninstall {count} update(s) from {c.Name}?\n\n"
+                      + hiddenNote
+                      + "This may require a reboot. Use with care — once removed, some updates "
+                      + "can't be reinstalled through normal scans (Windows may consider them superseded).", "Uninstall"))
         {
             await vm.UninstallCheckedAsync();
         }
@@ -1033,13 +1030,12 @@ public partial class MainWindow : FluentWindow
 
     private void OnActivityCopyAll(object sender, RoutedEventArgs e) => CopyActivityEntries(ActivityGrid.Items);
 
-    private static void CopyActivityEntries(System.Collections.IEnumerable items)
+    private void CopyActivityEntries(System.Collections.IEnumerable items)
     {
         string text = FormatActivityEntries(items);
         if (text.Length > 0)
         {
-            try { Clipboard.SetText(text); }
-            catch { /* clipboard transiently locked */ }
+            ClipboardText.TryCopy(text, message => Log?.Warn(null, message));
         }
     }
 
@@ -1118,7 +1114,7 @@ public partial class MainWindow : FluentWindow
     {
         if (Shell?.SelectedTab is WorkspaceViewModel { HasSelection: true } vm)
         {
-            _ = RunInstallFlowAsync(vm, selectionOnly: true);
+            RunInstallFlowAsync(vm, selectionOnly: true).Forget(Log, "Install");
         }
     }
 
@@ -1129,7 +1125,26 @@ public partial class MainWindow : FluentWindow
     {
         if (Shell?.SelectedTab is WorkspaceViewModel { HasSelection: true } vm)
         {
-            _ = vm.ScanSelectedAsync([.. vm.SelectedComputers]);
+            vm.ScanSelectedAsync([.. vm.SelectedComputers]).Forget(Log, "Scan");
+        }
+    }
+
+    /// <summary>Ping All ▸ Ping selected (N): the selection only, captured at click; no all-rows fallback.</summary>
+    private void OnPingSelectedClick(object sender, RoutedEventArgs e)
+    {
+        if (Shell?.SelectedTab is WorkspaceViewModel { HasSelection: true } vm)
+        {
+            vm.PingSelectedAsync([.. vm.SelectedComputers]).Forget(Log, "Ping selected");
+        }
+    }
+
+    /// <summary>Check Vitals ▸ selected (N): health + vitals for the selection only (same per-row work as
+    /// the main button). Guarded on HasSelection because the VM method treats an empty list as "all".</summary>
+    private void OnCheckVitalsSelectedClick(object sender, RoutedEventArgs e)
+    {
+        if (Shell?.SelectedTab is WorkspaceViewModel { HasSelection: true } vm)
+        {
+            vm.CheckHealthAndVitalsSelectedAsync([.. vm.SelectedComputers]).Forget(Log, "Check Vitals selected");
         }
     }
 
@@ -1189,15 +1204,8 @@ public partial class MainWindow : FluentWindow
                 string scope = (selectionOnly || hasSelection)
                     ? $"the {count} selected machine(s)"
                     : $"all {count} machine(s) in this tab";
-                var confirm = new MessageBox
-                {
-                    Title = "Install updates",
-                    Content = $"Download and install applicable updates on {scope}?\n\n"
-                              + "Each host runs a one-time SYSTEM task. A required reboot is reported, not forced.",
-                    PrimaryButtonText = $"Install on {count}",
-                    CloseButtonText = "Cancel",
-                };
-                if (await confirm.ShowDialogAsync() != MessageBoxResult.Primary)
+                if (!await Dialogs.ConfirmAsync("Install updates", $"Download and install applicable updates on {scope}?\n\n"
+                              + "Each host runs a one-time SYSTEM task. A required reboot is reported, not forced.", $"Install on {count}"))
                 {
                     return;
                 }
@@ -1248,12 +1256,7 @@ public partial class MainWindow : FluentWindow
 
     private async Task ShowInstallTargetsChangedAsync()
     {
-        await new MessageBox
-        {
-            Title = "Install cancelled",
-            Content = "A target name changed while confirmation was open. Review the targets and try again.",
-            CloseButtonText = "OK",
-        }.ShowDialogAsync();
+        await Dialogs.InformAsync("Install cancelled", "A target name changed while confirmation was open. Review the targets and try again.");
     }
 
     /// <summary>Re-seed every loaded row's <see cref="Computer.RequiresStagedPatching"/> from the persisted
@@ -1289,7 +1292,7 @@ public partial class MainWindow : FluentWindow
     private void OnCloseTabKey(object sender, ExecutedRoutedEventArgs e)
     {
         if (ComputersSection.Visibility != Visibility.Visible) return;
-        if (Shell?.SelectedTab is { } tab) CloseTabWithGuard(tab);
+        if (Shell?.SelectedTab is { } tab) CloseTabWithGuardAsync(tab).Forget(Log, "Close tab");
     }
 
     /// <summary>Returns the active section's tab collection.</summary>
@@ -1372,30 +1375,22 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, "Could not open tab in Patching",
-                System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Notify(this, "Could not open tab in Patching", ex.Message);
         }
     }
 
     private void OnCloseTab(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: WorkspaceViewModel tab }) CloseTabWithGuard(tab);
+        if (sender is FrameworkElement { DataContext: WorkspaceViewModel tab }) CloseTabWithGuardAsync(tab).Forget(Log, "Close tab");
     }
 
-    private async void CloseTabWithGuard(WorkspaceViewModel tab)
+    private async Task CloseTabWithGuardAsync(WorkspaceViewModel tab)
     {
         if (tab.HasWork)
         {
             int n = tab.Computers.Count;
             string detail = n > 0 ? $"{n} machine(s)" : "a running operation";
-            var confirm = new MessageBox
-            {
-                Title = "Close tab",
-                Content = $"Close \"{tab.Title}\"? It has {detail}.\n\nMachines stay in any saved list — re-open to bring them back.",
-                PrimaryButtonText = "Close tab",
-                CloseButtonText = "Keep open",
-            };
-            if (await confirm.ShowDialogAsync() != MessageBoxResult.Primary) return;
+            if (!await Dialogs.ConfirmAsync("Close tab", $"Close \"{tab.Title}\"? It has {detail}.\n\nMachines stay in any saved list — re-open to bring them back.", "Close tab", "Keep open")) return;
         }
 
         Shell?.CloseTabCommand.Execute(tab);
@@ -1405,7 +1400,7 @@ public partial class MainWindow : FluentWindow
     {
         if (ActiveTabs is { } tabs && sender is FrameworkElement { DataContext: WorkspaceViewModel keep })
         {
-            CloseTabs([.. tabs.Where(t => t != keep)]);
+            CloseTabsAsync([.. tabs.Where(t => t != keep)]).Forget(Log, "Close tabs");
         }
     }
 
@@ -1414,7 +1409,7 @@ public partial class MainWindow : FluentWindow
         if (ActiveTabs is { } tabs && sender is FrameworkElement { DataContext: WorkspaceViewModel anchor })
         {
             int index = tabs.IndexOf(anchor);
-            if (index >= 0) CloseTabs([.. tabs.Skip(index + 1)]);
+            if (index >= 0) CloseTabsAsync([.. tabs.Skip(index + 1)]).Forget(Log, "Close tabs");
         }
     }
 
@@ -1422,27 +1417,19 @@ public partial class MainWindow : FluentWindow
     {
         if (ActiveTabs is { } tabs)
         {
-            CloseTabs([.. tabs]);
+            CloseTabsAsync([.. tabs]).Forget(Log, "Close tabs");
         }
     }
 
-    private async void CloseTabs(IReadOnlyList<WorkspaceViewModel> tabs)
+    private async Task CloseTabsAsync(IReadOnlyList<WorkspaceViewModel> tabs)
     {
         if (Shell is not { } shell || tabs.Count == 0) return;
 
         int withWork = tabs.Count(t => t.HasWork);
         if (withWork > 0)
         {
-            var confirm = new MessageBox
-            {
-                Title = "Close tabs",
-                Content = $"Close {tabs.Count} tab(s)? {withWork} still ha{(withWork == 1 ? "s" : "ve")} machines or a running operation.\n\n"
-                          + "Machines stay in any saved list — re-open to bring them back.",
-                PrimaryButtonText = $"Close {tabs.Count}",
-                CloseButtonText = "Keep open",
-            };
-
-            if (await confirm.ShowDialogAsync() != MessageBoxResult.Primary) return;
+            if (!await Dialogs.ConfirmAsync("Close tabs", $"Close {tabs.Count} tab(s)? {withWork} still ha{(withWork == 1 ? "s" : "ve")} machines or a running operation.\n\n"
+                          + "Machines stay in any saved list — re-open to bring them back.", $"Close {tabs.Count}", "Keep open")) return;
         }
 
         foreach (WorkspaceViewModel tab in tabs) shell.CloseTabCommand.Execute(tab);
@@ -1461,7 +1448,7 @@ public partial class MainWindow : FluentWindow
         if (e.ChangedButton == MouseButton.Middle
             && sender is FrameworkElement { DataContext: WorkspaceViewModel tab })
         {
-            CloseTabWithGuard(tab);
+            CloseTabWithGuardAsync(tab).Forget(Log, "Close tab");
             e.Handled = true;
         }
     }
@@ -1539,17 +1526,18 @@ public partial class MainWindow : FluentWindow
         var menu = WorkspaceActions.CreateMenu(vm,
             () => ReferenceEquals(Shell?.SelectedTab, vm) && Shell.AllTabs.Contains(vm),
             (action, targets) => WorkspaceActions.Show(this, vm, action, targets),
-            () => System.Windows.MessageBox.Show(this, "The tab or selection changed. Reopen Actions and review the selected machines.",
-                "Selection changed", System.Windows.MessageBoxButton.OK, MessageBoxImage.Information));
+            () => Dialogs.Notify(this, "Selection changed", "The tab or selection changed. Reopen Actions and review the selected machines.",
+                MessageBoxImage.Information));
         foreach (var item in menu.Items.OfType<MenuItem>()) item.Header += $" — selected ({vm.SelectedComputerCount})";
         menu.Items.Add(new Separator());
         var snapshotValid = WorkspaceActions.CaptureContextValidity(vm);
         bool Valid() => ReferenceEquals(Shell?.SelectedTab, vm) && Shell.AllTabs.Contains(vm) && snapshotValid();
-        foreach (var (label, command) in new[] {
-            ("Remove offline — all in tab", (System.Windows.Input.ICommand)vm.RemoveOfflineCommand),
-            ("Clear results — all in tab", (System.Windows.Input.ICommand)vm.ClearResultsCommand) })
+        int removable = vm.RemovableOfflineCount;
+        foreach (var (label, command, enabled) in new[] {
+            ($"Remove offline ({removable}) — all in tab", (System.Windows.Input.ICommand)vm.RemoveOfflineCommand, removable > 0),
+            ("Clear results — all in tab", (System.Windows.Input.ICommand)vm.ClearResultsCommand, true) })
         {
-            var item = new MenuItem { Header = label, IsEnabled = command.CanExecute(null) };
+            var item = new MenuItem { Header = label, IsEnabled = enabled && command.CanExecute(null) };
             item.Click += (_, _) =>
             {
                 if (Valid() && command.CanExecute(null)) command.Execute(null);
@@ -1614,7 +1602,7 @@ public partial class MainWindow : FluentWindow
         if (deleteMenu is not null)
         {
             deleteMenu.Items.Clear();
-            AddOrganizedListItems(deleteMenu, lists, folders, name => { if (vm is not null) ConfirmDeleteList(vm, name); });
+            AddOrganizedListItems(deleteMenu, lists, folders, name => { if (vm is not null) ConfirmDeleteListAsync(vm, name).Forget(Log, "Delete list"); });
         }
         if (cm.Items.OfType<MenuItem>().FirstOrDefault(i => i.Tag is "OrganizeLists") is { } organizeMenu)
         {
@@ -1815,7 +1803,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, "Could not read list folders", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Notify(this, "Could not read list folders", ex.Message);
         }
     }
 
@@ -1829,7 +1817,7 @@ public partial class MainWindow : FluentWindow
         try { new OrganizeListsWindow(vm) { Owner = this }.ShowDialog(); }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, "Could not organize lists", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Notify(this, "Could not organize lists", ex.Message);
         }
     }
 
@@ -1849,13 +1837,11 @@ public partial class MainWindow : FluentWindow
     {
         try
         {
-            return WorkspaceListActions.Replace(vm, names, message => System.Windows.MessageBox.Show(this,
-                message, title, System.Windows.MessageBoxButton.YesNo, MessageBoxImage.Warning,
-                System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes);
+            return WorkspaceListActions.Replace(vm, names, message => Dialogs.Confirm(this, title, message));
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, title, System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Notify(this, title, ex.Message);
             return false;
         }
     }
@@ -1866,10 +1852,9 @@ public partial class MainWindow : FluentWindow
         var shell = Shell ?? throw new InvalidOperationException("The workspace is unavailable.");
         var existing = shell.FindOpenSavedListTab(source, name, excludeCurrentTab);
         if (existing is null) return false;
-        bool accepted = confirm?.Invoke(existing) ?? System.Windows.MessageBox.Show(this,
+        bool accepted = confirm?.Invoke(existing) ?? Dialogs.Confirm(this, "List already open",
             $"'{name}' is already open in the '{existing.Title}' tab.\n\nSelect that tab? Its machines and results will stay as they are.",
-            "List already open", System.Windows.MessageBoxButton.OKCancel, MessageBoxImage.Information,
-            System.Windows.MessageBoxResult.OK) == System.Windows.MessageBoxResult.OK;
+            MessageBoxImage.Information, okCancel: true, defaultAccept: true);
         if (accepted && !shell.SelectOpenTab(existing))
             throw new InvalidOperationException("That tab is no longer open. Open the list again.");
         return true;
@@ -1919,7 +1904,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, "Could not open list", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Notify(this, "Could not open list", ex.Message);
         }
     }
 
@@ -1959,12 +1944,9 @@ public partial class MainWindow : FluentWindow
         // unless the user explicitly chose a destination (including a newly created folder).
         ((Wpf.Ui.Controls.TextBox)dialog.FindName("InputBox")).TextChanged += (_, _) =>
             folderChoice.DefaultForList(((Wpf.Ui.Controls.TextBox)dialog.FindName("InputBox")).Text);
-        confirmOverwrite ??= (owner, name) => System.Windows.MessageBox.Show(owner,
-            $"Replace the saved list '{name}' with this tab's machines? Its previous saved contents will be overwritten.",
-            "Overwrite saved list", System.Windows.MessageBoxButton.YesNo, MessageBoxImage.Warning,
-            System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes;
-        showWarning ??= (owner, message) => System.Windows.MessageBox.Show(owner, message,
-            "List saved — folder unchanged", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+        confirmOverwrite ??= (owner, name) => Dialogs.Confirm(owner, "Overwrite saved list",
+            $"Replace the saved list '{name}' with this tab's machines? Its previous saved contents will be overwritten.");
+        showWarning ??= (owner, message) => Dialogs.Notify(owner, "List saved — folder unchanged", message);
         dialog.ValidateAndAccept = name =>
         {
             string? error = Vivre.Core.Computers.ComputerListStore.NameError(name);
@@ -2003,20 +1985,13 @@ public partial class MainWindow : FluentWindow
         return dialog;
     }
 
-    private async void ConfirmDeleteList(WorkspaceViewModel vm, string name)
+    private async Task ConfirmDeleteListAsync(WorkspaceViewModel vm, string name)
     {
         try
         {
             string? revision = vm.SavedListRevision(name);
             if (revision is null) throw new IOException("That list no longer exists; reopen the Lists menu.");
-            var confirm = new MessageBox
-            {
-                Title = "Delete list",
-                Content = $"Delete the saved list '{name}'? Loaded machines stay in the tab. You can recover it from Lists ▾ → Restore deleted list.",
-                PrimaryButtonText = "Delete",
-                CloseButtonText = "Cancel",
-            };
-            if (await confirm.ShowDialogAsync() == MessageBoxResult.Primary)
+            if (await Dialogs.ConfirmAsync("Delete list", $"Delete the saved list '{name}'? Loaded machines stay in the tab. You can recover it from Lists ▾ → Restore deleted list.", "Delete"))
             {
                 vm.DeleteList(name, revision);
                 foreach (var tab in Shell?.AllTabs ?? []) tab.RecordListDeleted(name);
@@ -2024,7 +1999,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, "Could not delete list", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Notify(this, "Could not delete list", ex.Message);
         }
     }
 }

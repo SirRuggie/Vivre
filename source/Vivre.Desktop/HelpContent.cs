@@ -50,7 +50,7 @@ public static class HelpContent
             [
                 "1. Open People. Use Add for one name, username, or email, or Paste list to open an editable list with one person per line, then Add people. Comma names such as Smith, John stay together; existing results are preserved.",
                 "2. Unique enabled exact matches resolve automatically. Review matches (N) walks all pending matches, including filtered-out rows, and disables at zero. To revisit a row, select it and use Open review at the bottom-right (double-click or Enter also opens it). Drag the divider above review for more room; compare accounts and check disabled/no-email warnings before choosing a match or skipping.",
-                "3. Copy all resolved emails on the toolbar copies unique emails across all results, including filtered-out rows; unresolved entries and missing emails are excluded. Right-click rows to copy selected fields or change a match. Column widths/order are remembered; Actions has separate resets for results and review layouts.",
+                "3. Copy all resolved emails on the toolbar copies unique emails across all results, including filtered-out rows; unresolved entries and missing emails are excluded. It is available once adding and lookup have finished, so a copied list is never a partial one. Right-click rows to copy selected fields or change a match. Column widths/order are remembered; Actions has separate resets for results and review layouts.",
                 "4. Stop remains on the toolbar; Actions > Look up again retries failed, stopped, and not-found entries. Edit entry and retry corrects a single input without resetting the rest. Directory failures are shown separately from Not found.",
                 "5. Actions > Export all to CSV keeps every row and its status, including filtered-out entries. Export during lookup is a snapshot; export again afterward to keep later results. Copying emails is not a full export. Exit offers Export CSV and exit, Exit without exporting, or Cancel; failed/canceled exports keep the session. Stop and wait for lookup to finish before exporting on exit.",
                 "6. Showing X of Y reflects your filters; resolved/review counts cover all entries. Clear filters restores the view without changing results. An empty view offers Paste list; a filter with no matches offers Clear filters. Lookup progress and errors remain visible above the grid.",
@@ -192,7 +192,7 @@ public static class HelpContent
             [
                 "Use the filter bar above the grid (works in both Machines and Windows Update views).",
                 "• Type in the search box to show only machines whose name contains that text.",
-                "• Click a chip to show only a state. The chips differ by view — Health: All · Reboot pending · Errors · Offline · Done · Unhealthy; Patching adds Updates · Up to date · Not scanned · Scheduled (and Server 2016 (N) once a vitals check confirms a 2016 box).",
+                "• Click a chip to show only a state. The chips differ by view — Health: All · Reboot pending · Errors · Offline · Unhealthy; Patching adds Updates · Up to date · Not scanned · Scheduled (and Server 2016 (N) once a vitals check confirms a 2016 box).",
                 "• Click the lit chip again (or All) to clear the filter; if a filter leaves the grid empty, the overlay offers a Clear filter button.",
                 "The \"Showing N of M\" count tells you how many match. Filters update live — a machine that errors mid-run pops into the Errors chip on its own.",
             ],
@@ -220,7 +220,7 @@ public static class HelpContent
                 "Columns match the grid you right-clicked: its visible columns, in their current order — hidden columns stay out, and custom columns are included where they appear (the Health grid).",
                 "Opens cleanly in Excel.",
             ],
-            Tip = "Filter first to scope the report — e.g. filter to Up to date (Done in the Health view) and export to record exactly what got patched this window.",
+            Tip = "Filter first to scope the report — e.g. in a Patching tab, filter to Up to date and export to record exactly what got patched this window.",
         },
 
         // ---------------- Machines view ----------------
@@ -230,8 +230,8 @@ public static class HelpContent
             Keywords = "ping reachable online offline status dot",
             Lines =
             [
-                "Click Ping All (or F5). Use the Ping All dropdown ▸ Ping Offline only to re-check just the offline and never-checked ones.",
-                "The dot (the \"Online\" column in Health; \"Ping\" in Patching) shows: green ✓ online · red ✕ offline · grey ? not checked yet.",
+                "Click Ping All (or F5). Use the Ping All dropdown ▸ Ping Offline only to re-check just the offline and never-checked ones, or ▸ Ping selected (N) for just the rows you selected.",
+                "The dot in the Online column (Health and Patching) shows: green ✓ online · red ✕ offline · grey ? not checked yet.",
             ],
             Tip = "Ping is ICMP. If you've set explicit credentials, Vivre also tries an authenticated WMI check, so ping-blocked boxes can still show online.",
         },
@@ -241,7 +241,7 @@ public static class HelpContent
             Keywords = "check all health site code agent version reboot pending missing updates",
             Lines =
             [
-                "Click Check Vitals. For each machine it pulls SCCM client health — site code, agent version, last reboot, the health dots — and its Vitals score in the same pass (see the Vitals topic).",
+                "Click Check Vitals. For each machine it pulls SCCM client health — site code, agent version, last reboot, the health dots — and its Vitals score in the same pass (see the Vitals topic). To check only the rows you selected, use the Check Vitals dropdown ▸ Check Vitals — selected (N).",
                 "Health dots (green = good, red = needs attention): Reboot pending · Updates missing · Install running · Users online.",
                 "A grey ? means that reading couldn't be taken — treat it as unknown, not good.",
                 "By default this happens automatically when you load a list — Vivre pings + checks vitals on those machines so the grid fills itself, and Monitor keeps the online dot live (in Patching tabs it also keeps Reboot pending live). Turn it off in Settings (left navigation) ▸ Auto-check on load for a frozen snapshot; the buttons (Ping All / Check Vitals) re-check on demand either way. It only ever touches the machines you loaded, never the wider network.",
@@ -273,7 +273,7 @@ public static class HelpContent
                 "Disk (system drive free): below 15% → −8 · below 10% → −20 · below 5% → −40.",
                 "Memory used: above 90% → −10 · above 95% → −20.",
                 "CPU load: above 85% → −6 · above 95% → −15.",
-                "Reboot pending (CBS / Windows Update / SCCM signals) → −10.",
+                "Reboot pending (CBS / Windows Update / pending computer rename / SCCM signals) → −10.",
                 "Uptime over 60 days → −5.",
                 "WinRM unusable (health read over the DCOM/SMB backup channel) → −12, and the chip is floored to amber (Warning) even when the number is 80+ — see the amber-flag topic.",
                 "A signal that can't be read is \"unknown\" and is never penalised — a box that only answers some probes still scores fairly.",
@@ -399,7 +399,7 @@ public static class HelpContent
             Lines =
             [
                 "Select the machines, then right-click ▸ SCCM client actions ▸ and pick one (Machine Policy Retrieval & Evaluation, Hardware Inventory, Software Update Scan, …).",
-                "Actions run on all selected machines at once; each row shows its own result, and Stop cancels the batch.",
+                "Actions run on all selected machines at once; each row shows its own result in the Command result column (and Last status), and Stop cancels the batch.",
                 "A box that doesn't answer shows \"Timed out\" (after 60s), \"WinRM busy\" (try again shortly), or \"WinRM unavailable\" (for installed software on that box, Software ▸ Check software… still works) — the rest of the selection is unaffected.",
             ],
         },
@@ -475,7 +475,7 @@ public static class HelpContent
             [
                 "Right-click the machine ▸ Show messages — opens the activity log filtered to just that machine.",
                 "Or open the full log any time: click Activity log in the status bar (bottom-right) to open the dock — search by machine or text.",
-                "In the log, right-click a line ▸ Copy (or Copy all) to copy entries out — they paste as tab-separated time / machine / message.",
+                "In the log, right-click a line ▸ Copy (or Copy all, which copies every line the current search shows) to copy entries out — they paste as tab-separated time / machine / origin / message.",
             ],
         },
         new HelpTopic
@@ -497,7 +497,7 @@ public static class HelpContent
             Keywords = "remove delete offline clear",
             Lines =
             [
-                "Actions ▸ Remove offline — all in tab drops every offline (red) machine from the tab. Actions ▸ Clear results — all in tab clears the Command result column. Both include unselected rows.",
+                "Actions ▸ Remove offline (N) — all in tab drops the offline (red) machines from the tab; N is how many it will remove. Offline rows that a running operation still owns (for example a box mid-reboot or mid-install) are kept, and the Activity log says how many. Removed machines stay in any saved list. Actions ▸ Clear results — all in tab clears the Command result column. Both include unselected rows.",
                 "Patching puts Scan/Install first, followed by the grouped health checks; Stop stays on the toolbar. The other Actions shortcuts require selected machines and show their selected count.",
                 "Or select machines and press Delete (it confirms for large selections).",
             ],
@@ -557,7 +557,7 @@ public static class HelpContent
             Lines =
             [
                 "Open the bottom panel (the Updates & Activity toggle, bottom-right), then click a machine — the panel shows its updates. On the Applicable tab, tick/untick the updates you want.",
-                "Use All / None to select quickly, or the filter box to find an update by KB or title.",
+                "Use All / None to select quickly, or the filter box to find an update by KB or title. With a filter typed, All ticks only the updates shown; None clears every update, shown or hidden. If ticked updates are hidden by the filter, the Uninstall confirmation says how many.",
                 "New applicable updates come back ticked after a scan; updates you deliberately unticked stay unticked. A successful install unticks its completed selection, but if a fresh scan reports it as applicable again, it comes back ticked. Untick everything and that machine is skipped (\"No updates selected\"). A machine that's never been scanned installs everything applicable.",
                 "The Size column shows each update's download size — the size Windows reports, the same as BatchPatch. Once in a while Windows reports a wildly wrong size for a big cumulative update; when that happens Vivre shows the real download size from Microsoft's update catalog instead. A dash (—) means no size was available — usually one of those big updates on a machine that can't reach the catalog (offline or locked-down). It never blocks installing.",
                 "After an install, updates that landed show a session chip (\"Installed\" / \"Installed — reboot pending\") and the header counts \"N installed this session\"; a red banner calls out partial failures, and while a reboot is pending an amber banner shows and Install checked is disabled until the restart.",
@@ -615,7 +615,7 @@ public static class HelpContent
             Keywords = "chip color status progress bar meaning idle scanning done error reach windows update retry transient",
             Lines =
             [
-                "The Status chip colour: grey = idle · blue = working (scanning/downloading/installing) · accent = updates available · amber = reboot pending · green = up to date (\"Done\" in Health) · red = error. 2016 boxes also show Staging / Cleaning up / Rebooting / Cleaned pills.",
+                "The Status chip colour: grey = idle · blue = working (scanning/downloading/installing) · accent = updates available · amber = reboot pending · green = up to date · red = error. 2016 boxes also show Staging / Cleaning up / Rebooting / Cleaned pills.",
                 "During install the Progress bar fills (download is the first half, install the second).",
                 "When an operation finishes while you're watching, a banner summarises how many succeeded / failed — and if the window isn't focused, a Windows tray notification announces it instead.",
                 "\"Can't reach WU\" (red): the machine couldn't reach Windows Update — usually a brief network blip. Vivre quietly retries a few times first (you'll see \"Couldn't reach Windows Update — retrying (N/3)…\"); if it still can't get through it stops and tells you, rather than wrongly showing the box as \"Up to date.\" Just run Scan/Install again once the network settles. If the same machines fail every time, they probably can't reach Microsoft's update servers at all (firewall or proxy); try Update options ▸ Managed (WSUS/SCCM) for those.",
@@ -649,7 +649,7 @@ public static class HelpContent
                 "  Installed N · up to date — the install needed no reboot at all.",
                 "  Back online · reboot still pending — re-check — another reboot is needed; run again when ready.",
                 "  Back online · couldn't rescan — the re-scan didn't complete; use Scan to re-check.",
-                "  Back online · couldn't confirm reboot state — the reboot-pending check didn't answer (it's bounded at ~2 minutes); the Pending Reboot column shows \"?\" — re-check when convenient. Never shown as \"up to date\". Because the update re-scan here already came back clean, this one clears itself to green once background monitoring confirms no reboot is pending — but ONLY on a box that can answer the WinRM reboot-pending check. On a Kerberos-broken box that check is switched off for the session, so the row stays as it is until you re-check it yourself.",
+                "  Back online · couldn't confirm reboot state — the reboot-pending check didn't answer (it's bounded at ~2 minutes); the Reboot Pending column shows \"?\" — re-check when convenient. Never shown as \"up to date\". Because the update re-scan here already came back clean, this one clears itself to green once background monitoring confirms no reboot is pending — but ONLY on a box that can answer the WinRM reboot-pending check. On a Kerberos-broken box that check is switched off for the session, so the row stays as it is until you re-check it yourself.",
                 "  Unverified — the box came back on the network but the reboot couldn't be confirmed within ~30 minutes (e.g. its build was unreadable, its update re-scan didn't complete, or it never appeared to go down) — a neutral outcome, neither green nor red. Only the \"couldn't confirm reboot state\" case above (clean re-scan, reboot alone unconfirmed) self-heals later; the others stay Unverified until you re-check them with Verify.",
                 "  Unverified also covers two cases on the automatic check that follows a Force reboot: it gave up after 5 minutes, or you started a Check All / Check Vitals (or another reboot) on that machine while it was still running. In the second case the older check's result is discarded rather than allowed to overwrite the newer one, and the log says so. Either way the machine is left Unverified, never green — re-check it when you're ready.",
                 "  Nothing to commit — the box had no staged or pending reboot, so nothing was rebooted; neutral (grey), not a failure.",
@@ -821,8 +821,8 @@ public static class HelpContent
                 "1. Select where it should go (a folder to nest inside, or nothing for the top level).",
                 "2. Click \"Folder\" or \"Host\" and fill in the details.",
                 "3. For a host, enter the Server, then a Domain / Username / Password to log in with.",
-                "4. Leave a host's Username blank to inherit the folder's credentials instead.",
-                "Right-click an item for Edit / Remove / Connect; drag a host or folder to move it.",
+                "4. Leave a host's Username blank to inherit the folder's credentials instead. The Add host dialog shows which folder the host goes into and whose login a blank Username would use; a new host with a Username also needs its Password.",
+                "Right-click an item for Edit / Remove / Connect; drag a host or folder to move it (no prompt; drag it back to undo). Remove asks first and can't be undone: adding a host back means entering its server and login again.",
             ],
             Tip = "Passwords are encrypted with Windows DPAPI (your Windows account, this PC) in %APPDATA%\\Vivre\\rdpcreds.json — they don't roam to other users or machines.",
         },
@@ -833,13 +833,13 @@ public static class HelpContent
             Lines =
             [
                 "Vivre prepares each save in a separate file before replacing the saved tree or credential store. Replacing a valid saved file keeps its previous version as a .bak backup.",
-                "If a saved file cannot be read, Vivre tries its backup and reports recovery in Activity. A backup may be older than your latest edit; review recovered connections before using them.",
+                "If a saved file cannot be read, Vivre tries its backup and reports recovery in the RDP problem bar above the host list (and in Activity). A backup may be older than your latest edit; review recovered connections before using them.",
                 "If neither copy can be loaded, Vivre blocks saves instead of overwriting the files with an empty tree. Keep the existing files, restore known-good copies, and reopen Vivre.",
-                "A login save and a connection-tree save are separate. If the login saves but the tree save fails, Activity tells you which part succeeded. The tree edit remains unsaved; resolve the storage error and retry, or reopen the tab to reload the saved tree.",
+                "A login save and a connection-tree save are separate. If the login saves but the tree save fails, the RDP problem bar tells you which part succeeded. The tree edit remains unsaved; resolve the storage error and retry, or reopen the tab to reload the saved tree.",
                 "A recovered tree may refer to a login missing from an older credential backup. Vivre reports that explicitly; re-enter the full login or restore the matching credential file. It does not silently substitute a blank password or another login.",
                 "Credential files and their backups remain encrypted with Windows DPAPI. Restore them under the same Windows account on the same PC; copying them to another account does not make the passwords usable.",
             ],
-            Tip = "The files are rdphosts.json and rdpcreds.json under %APPDATA%\\Vivre; backups append .bak. Check Activity for save failures or recovery notices.",
+            Tip = "The files are rdphosts.json and rdpcreds.json under %APPDATA%\\Vivre; backups append .bak. Save failures, recovery notices and connect problems (no server address, unreadable login) appear in the RDP problem bar above the host list; close it with its ✕. Activity keeps the full history.",
         },
         new HelpTopic
         {
@@ -847,10 +847,10 @@ public static class HelpContent
             Keywords = "connect double click full screen disconnect reconnect dropped session tab",
             Lines =
             [
-                "Connect: select a host and click Connect, or just double-click it — it opens a session tab on the right.",
-                "Switch sessions with the tabs above the remote view; switch to a machine tab and back without dropping them.",
+                "Connect: select a host and click Connect, or just double-click it — it opens a session tab on the right. If that host already has a tab open, Connect switches to it instead of opening a second one (a second login would take over the first); click Reconnect there if it dropped.",
+                "Switch sessions with the tabs above the remote view; switch to a machine tab and back without dropping them. The dot on each tab shows its state: green connected, amber connecting, red disconnected or failed.",
                 "Full screen: click Full screen (Ctrl+Alt+Break toggles back out). Full screen shows the remote at the monitor's native resolution — crisper but smaller than the windowed view; that's deliberate.",
-                "Disconnect: click the ✕ on a session tab, or select it and click Disconnect.",
+                "Close a session: click the ✕ on its tab, or select it and click Close session. This disconnects and closes the tab (unlike a dropped connection, which keeps its tab for Reconnect).",
                 "Dropped connection: if a session drops (network blip, server reboot, idle timeout, an admin disconnect) it stays open as disconnected — a clean drop shows a plain \"Disconnected\" note, a genuine failure shows the real reason — click Reconnect to rebuild it. Signing out inside the remote (Start ▸ Sign out, or logoff) closes its tab automatically; that's not an error.",
                 "While you drag-resize, the image may show brief borders for a second until it re-fits; on some pane sizes a 1-3 pixel unpainted edge at the right/bottom is normal.",
             ],

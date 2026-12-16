@@ -37,6 +37,22 @@ internal static class ReparsePointFixture
 /// <summary>Report unavailable Windows file-symlink privilege as an explicit skipped theory.</summary>
 public sealed class FileSymlinkTheoryAttribute : Xunit.TheoryAttribute
 {
+    private bool _requiresWindows;
+
+    /// <summary>Also skip off Windows (the body needs Windows PowerShell 5.1 or Windows semantics).</summary>
+    public bool RequiresWindows
+    {
+        get => _requiresWindows;
+        set
+        {
+            _requiresWindows = value;
+            if (value && !OperatingSystem.IsWindows())
+            {
+                Skip = WindowsOnly.Reason;
+            }
+        }
+    }
+
     public FileSymlinkTheoryAttribute()
     {
         string root = Path.Combine(Path.GetTempPath(), "Vivre-symlink-prerequisite-" + Guid.NewGuid().ToString("N"));

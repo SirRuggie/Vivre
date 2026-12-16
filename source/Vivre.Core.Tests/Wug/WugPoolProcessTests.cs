@@ -325,14 +325,14 @@ public class WugPoolProcessTests
         finally { try { File.Delete(target); } catch { /* best-effort */ } }
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Recomposed_StateScript_parses_clean_under_51()
     {
         RequirePowerShell51();
         await AssertParsesUnder51(WugMaintenance.StateScript);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Set_path_Script_still_parses_clean_under_51()
     {
         RequirePowerShell51();
@@ -341,7 +341,7 @@ public class WugPoolProcessTests
 
     // ── #1 Pooled streaming: every device line arrives, summary counts correct, first line lands early ──
 
-    [Fact]
+    [WindowsFact]
     public async Task Pooled_streams_every_device_line_and_first_lands_before_exit()
     {
         RequirePowerShell51();
@@ -400,7 +400,7 @@ public class WugPoolProcessTests
         return devs;
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Detail_enrichment_streams_reason_user_since_for_maintenance_rows_only()
     {
         RequirePowerShell51();
@@ -451,7 +451,7 @@ public class WugPoolProcessTests
         finally { try { File.Delete(restCalls); } catch { /* best-effort */ } }
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Detail_enrichment_failure_fails_open_and_says_so()
     {
         RequirePowerShell51();
@@ -480,7 +480,7 @@ public class WugPoolProcessTests
 
     // ── #2 Connect ONCE PER RUNSPACE (trap T2): 8 names at N=2 => 1..2 connects (once per runspace USED, « 8 — never per lookup) ─
 
-    [Fact]
+    [WindowsFact]
     public async Task Pooled_connects_once_per_runspace_not_per_lookup()
     {
         RequirePowerShell51();
@@ -517,7 +517,7 @@ public class WugPoolProcessTests
 
     // ── #3 Per-worker error isolation (trap T5): one throwing lookup can't abort the other 323 ──────────
 
-    [Fact]
+    [WindowsFact]
     public async Task Real_state_loop_streams_and_summarizes_distinct_f06_outcomes()
     {
         RequirePowerShell51();
@@ -538,7 +538,7 @@ public class WugPoolProcessTests
         Assert.Equal(1, run.Summary.LookupErrors);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Pooled_one_worker_throw_is_isolated_as_unknown_others_still_resolve()
     {
         RequirePowerShell51();
@@ -567,7 +567,7 @@ public class WugPoolProcessTests
 
     // ── #4 Sequential inertness: concurrency absent == an N=2 run (data equality) + ZERO worker connects ─
 
-    [Fact]
+    [WindowsFact]
     public async Task Sequential_absent_concurrency_matches_pooled_and_makes_no_worker_connects()
     {
         RequirePowerShell51();
@@ -654,7 +654,7 @@ public class WugPoolProcessTests
         return overlaps;
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Pooled_runs_lookups_concurrently_sequential_does_not()
     {
         RequirePowerShell51();
@@ -695,7 +695,7 @@ public class WugPoolProcessTests
 
     // ── #6 Degradation warning: an in-run slowdown surfaces "slowed during the run"; a flat run does not ─
 
-    [Fact]
+    [WindowsFact]
     public async Task Degradation_warning_fires_on_slowdown_and_is_absent_on_a_flat_run()
     {
         RequirePowerShell51();
@@ -733,7 +733,7 @@ public class WugPoolProcessTests
     // file; we assert every probe line reads True. Skip-guard: fail with a clear message if the module is
     // absent (it is always present on the dev box).
 
-    [Fact]
+    [WindowsFact]
     public async Task Real_module_smoke_pool_runspaces_import_the_actual_WhatsUpGoldPS()
     {
         RequirePowerShell51();

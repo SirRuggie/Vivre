@@ -29,7 +29,7 @@ internal static class ScriptEditorProbe
         ScriptFile a = SaveFixture(library, "A", "a-one", "Probe");
         ScriptFile b = SaveFixture(library, "B", "b-one", "Probe");
         var errors = new List<string>();
-        var window = new ScriptRunnerWindow([], new FakeHost(), new CredentialStore(), new FakeLog(), library, a)
+        var window = new ScriptRunnerWindow([], new FakeHost(), new CredentialStore(), new FakeLog(), library, new Vivre.Core.Operations.HostOperationCoordinator(), a)
         {
             OverwritePromptOverride = _ => true,
             ErrorPresenterOverride = (title, message) => errors.Add(title + ": " + message)
@@ -270,8 +270,8 @@ internal static class ScriptEditorProbe
     {
         var owner = new MainWindow();
         new System.Windows.Interop.WindowInteropHelper(owner).EnsureHandle();
-        var runnerA = new ScriptRunnerWindow([], new FakeHost(), new CredentialStore(), new FakeLog(), library, a) { Owner = owner };
-        var runnerB = new ScriptRunnerWindow([], new FakeHost(), new CredentialStore(), new FakeLog(), library, b) { Owner = owner };
+        var runnerA = new ScriptRunnerWindow([], new FakeHost(), new CredentialStore(), new FakeLog(), library, new Vivre.Core.Operations.HostOperationCoordinator(), a) { Owner = owner };
+        var runnerB = new ScriptRunnerWindow([], new FakeHost(), new CredentialStore(), new FakeLog(), library, new Vivre.Core.Operations.HostOperationCoordinator(), b) { Owner = owner };
         try
         {
             RequireControl<TextEditor>(runnerA, "Editor").Text += " # dirty-a";

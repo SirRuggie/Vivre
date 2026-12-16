@@ -3,8 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Vivre.Core.Rdp;
 using Vivre.Desktop.ViewModels;
-using MessageBox = Wpf.Ui.Controls.MessageBox;
-using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 
 namespace Vivre.Desktop;
 
@@ -45,7 +43,7 @@ public partial class CrossDomainRdpView : UserControl
         // would otherwise connect to whatever host was last selected).
         if (NodeAt(e.OriginalSource as DependencyObject) is RdpHostNodeViewModel host)
         {
-            _ = ConnectAndPromptIfNeededAsync(host);
+            ConnectAndPromptIfNeededAsync(host).Forget(Vm?.Activity, "RDP connect");
         }
     }
 
@@ -85,13 +83,7 @@ public partial class CrossDomainRdpView : UserControl
 
         if (!Vm.ConnectTo(host))
         {
-            var box = new MessageBox
-            {
-                Title = "No saved credentials",
-                Content = $"No saved credentials for '{host.Name}'.\n\nRight-click the host (or a parent folder) and choose Edit… to add a username and password.",
-                CloseButtonText = "OK",
-            };
-            await box.ShowDialogAsync();
+            await Dialogs.InformAsync("No saved credentials", $"No saved credentials for '{host.Name}'.\n\nRight-click the host (or a parent folder) and choose Edit… to add a username and password.");
         }
     }
 
@@ -136,7 +128,7 @@ public partial class CrossDomainRdpView : UserControl
         e.Handled = true;
     }
 
-    private async void OnTreeDrop(object sender, DragEventArgs e)
+    private void OnTreeDrop(object sender, DragEventArgs e)
     {
         RdpNodeViewModel? dragged = _dragNode;
         _dragNode = null;
@@ -151,19 +143,8 @@ public partial class CrossDomainRdpView : UserControl
             return;
         }
 
-        string targetName = target?.Name ?? "the top level";
-        var confirm = new MessageBox
-        {
-            Title = "Move",
-            Content = $"Move “{dragged.Name}” to {targetName}?",
-            PrimaryButtonText = "Move",
-            CloseButtonText = "Cancel",
-        };
-
-        if (await confirm.ShowDialogAsync() == MessageBoxResult.Primary)
-        {
-            Vm.MoveNode(dragged, target);
-        }
+        // No confirm: a move is reversible by dragging back (confirm only irreversible actions).
+        Vm.MoveNode(dragged, target);
     }
 
     // A folder target = drop onto a folder; a host target = its parent folder; empty space = top level (null).
@@ -221,7 +202,7 @@ public partial class CrossDomainRdpView : UserControl
             return;
         }
 
-        var dialog = new RdpHostDialog("Add host") { Owner = Window.GetWindow(this) };
+        var dialog = new RdpHostDialog("Add host") { Owner = Window.GetWindow(this), AddContext = Vm.AddHostContext() };
         if (dialog.ShowDialog() == true)
         {
             Vm.AddHost(dialog.HostName, dialog.Server, dialog.Port, dialog.NlaEnabled, dialog.Domain, dialog.UserName, dialog.Password);
@@ -265,6 +246,9 @@ public partial class CrossDomainRdpView : UserControl
         }
     }
 
+    private static int CountHosts(RdpFolderNodeViewModel folder) =>
+        folder.Children.Sum(child => child is RdpFolderNodeViewModel sub ? CountHosts(sub) : 1);
+
     private async void OnRemove(object sender, RoutedEventArgs e)
     {
         if (Vm is not { CanRemoveSelected: true, SelectedNode: { } node })
@@ -272,16 +256,10 @@ public partial class CrossDomainRdpView : UserControl
             return;
         }
 
-        string what = node is RdpFolderNodeViewModel ? "folder (and everything in it)" : "host";
-        var confirm = new MessageBox
-        {
-            Title = "Remove",
-            Content = $"Remove the {what} “{node.Name}”? Saved credentials are kept; you can re-add it.",
-            PrimaryButtonText = "Remove",
-            CloseButtonText = "Cancel",
-        };
-
-        if (await confirm.ShowDialogAsync() == MessageBoxResult.Primary)
+        string what = node is RdpFolderNodeViewModel folder
+            ? $"folder “{node.Name}” and the {CountHosts(folder)} host(s) in it"
+            : $"host “{node.Name}”";
+        if (await Dialogs.ConfirmAsync("Remove", $"Remove the {what}? This can't be undone; adding it back means entering the server and login again.", "Remove"))
         {
             Vm.RemoveNode(node);
         }

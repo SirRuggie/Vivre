@@ -22,7 +22,7 @@ public partial class DeployWindow : FluentWindow
     private readonly WorkspaceViewModel _vm;
     private readonly IReadOnlyList<Computer> _computers;
     // The package library folder is a machine-wide operational setting (shared across operators).
-    private readonly SharedSettingsStore _shared = new();
+    private readonly SharedSettingsStore _shared;
     private readonly Func<string?, IReadOnlyList<DeployPackage>> _listPackages;
     private readonly Func<string?>? _readFolder;
     private int _loadGeneration;
@@ -30,6 +30,7 @@ public partial class DeployWindow : FluentWindow
 
     public DeployWindow(WorkspaceViewModel vm, IReadOnlyList<Computer> computers, Func<string?, IReadOnlyList<DeployPackage>>? listPackages = null, Func<string?>? readFolder = null)
     {
+        _shared = vm.SharedStore;
         _listPackages = listPackages ?? PackageLibrary.List;
         _readFolder = readFolder;
         InitializeComponent();
@@ -55,9 +56,10 @@ public partial class DeployWindow : FluentWindow
             {
                 return _readFolder is not null ? _readFolder() : _shared.Load().PackagesFolder;
             }
-            catch
+            catch (Exception ex)
             {
                 // A settings read failure just means no pre-listed packages — Browse… still works.
+                _vm.Activity.Trace(null, $"Stage software: could not read the packages folder setting: {ex.Message}");
                 return null;
             }
         }
@@ -245,7 +247,7 @@ public partial class DeployWindow : FluentWindow
         // Fire-and-forget the copy (the service copies the source files itself — SMB, else WinRM), so the
         // window closes and the user can keep working; the per-row Command result + activity log carry
         // progress. Nothing is zipped/read here — the source files are copied at stage time.
-        _ = _vm.StageSelectedAsync(_computers, package.Path, package.IsFolder, targetPath, package.Name);
+        _vm.StageSelectedAsync(_computers, package.Path, package.IsFolder, targetPath, package.Name).Forget(_vm.Activity, "Stage software");
         Close();
     }
 

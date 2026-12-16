@@ -1,3 +1,4 @@
+using Vivre.Core.PowerShell;
 namespace Vivre.Core.Remediation;
 
 /// <summary>Builds the self-reporting PowerShell used by general disk cleanup.</summary>
@@ -250,5 +251,5 @@ internal static class DiskCleanupScript
         """;
     }
 
-    private static string PsLiteral(string value) => "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";
+    private static string PsLiteral(string value) => Vivre.Core.PowerShell.PsLiteral.Quote(value);
 }

@@ -42,7 +42,7 @@ public class SharedSettingsStoreTests
 
     // 1 — full round-trip of the five operational keys (the two movers — install cap + WUG concurrency — left
     //     for the per-user store, so they're no longer here).
-    [Fact]
+    [WindowsFact]
     public void Round_trips_all_operational_keys()
     {
         string dir = NewTempDir();
@@ -76,7 +76,7 @@ public class SharedSettingsStoreTests
     }
 
     // 2 — the staged-host set stays case-insensitive after a JSON round-trip (comparer re-normalized on Load).
-    [Fact]
+    [WindowsFact]
     public void StagedHosts_is_case_insensitive_after_round_trip()
     {
         string dir = NewTempDir();
@@ -119,7 +119,7 @@ public class SharedSettingsStoreTests
     //     DELIBERATE behavior change from the old "a subsequent Save self-heals": overwrite-on-unreadable was the
     //     wipe vector's cousin (a degraded read feeding a whole-file write). Recovery is now the operator fixing
     //     or deleting the file, guided by the surfaced error — not a silent defaults-overwrite.
-    [Fact]
+    [WindowsFact]
     public void Corrupt_json_loads_defaults_and_update_refuses_leaving_file_intact()
     {
         string dir = NewTempDir();
@@ -180,7 +180,7 @@ public class SharedSettingsStoreTests
     }
 
     // 6 — the credential guard throws (naming the field) for a credential-shaped decoy and passes for the real shape.
-    [Fact]
+    [WindowsFact]
     public void Credential_shaped_field_is_rejected_and_clean_shape_passes()
     {
         InvalidOperationException ex = Assert.Throws<InvalidOperationException>(
@@ -192,7 +192,7 @@ public class SharedSettingsStoreTests
     }
 
     // 7 — the first Update creates the folder with an Authenticated-Users (S-1-5-11) Modify ACE, inherited (OI)(CI).
-    [Fact]
+    [WindowsFact]
     public void Update_creates_folder_with_authenticated_users_modify_inherited()
     {
         string parent = NewTempDir();
@@ -224,7 +224,7 @@ public class SharedSettingsStoreTests
     }
 
     // 8 — the month label round-trips through the store (Update then a fresh Load returns the same tag).
-    [Fact]
+    [WindowsFact]
     public void MonthTag_round_trips_through_the_store()
     {
         string dir = NewTempDir();
@@ -254,7 +254,7 @@ public class SharedSettingsStoreTests
     //     STALE mover keys + one UNKNOWN future key) survives a single-key Update: only WugServer changes, every
     //     sibling is preserved, the unknown future key is kept, and ONLY the two stale movers are removed. This is
     //     the guarantee whose absence blanked StagedHosts on the live box.
-    [Fact]
+    [WindowsFact]
     public void Update_changes_only_the_edited_key_and_preserves_siblings_and_unknown_keys()
     {
         string dir = NewTempDir();
@@ -324,7 +324,7 @@ public class SharedSettingsStoreTests
 
     // (c) Degraded-read refusal (IO): an EXISTING file that can't be read (exclusively locked) makes Update fail
     //     LOUDLY and leaves the file byte-identical — no stomp. Distinct from test 4's malformed-JSON parse case.
-    [Fact]
+    [WindowsFact]
     public void Update_refuses_when_the_existing_file_cannot_be_read_and_leaves_it_untouched()
     {
         string dir = NewTempDir();
@@ -354,7 +354,7 @@ public class SharedSettingsStoreTests
 
     // (d) Absent file → Update creates it with defaults + the mutation (first-run write stays legal). The
     //     Load-of-absent-stays-defaults-no-create half is test 3 above.
-    [Fact]
+    [WindowsFact]
     public void Update_on_an_absent_file_creates_it_with_defaults_plus_the_mutation()
     {
         string dir = NewTempDir();
@@ -378,7 +378,7 @@ public class SharedSettingsStoreTests
         }
     }
 
-    [Fact]
+    [WindowsFact]
     public void External_process_lease_fails_fast_and_leaves_existing_and_unknown_keys_untouched()
     {
         string dir = NewTempDir();

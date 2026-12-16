@@ -28,7 +28,7 @@ public sealed class PackagePublicationFailureTests : IDisposable
         Assert.False(File.Exists(plan.Stage));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Locked_old_package_survives_failed_replacement_and_candidate_is_cleaned()
     {
         var plan = PrepareFile();
@@ -86,7 +86,7 @@ public sealed class PackagePublicationFailureTests : IDisposable
         Assert.False(File.Exists(plan.Stage));
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("changed-source")]
     [InlineData("locked-target")]
     [InlineData("candidate-collision")]
@@ -110,7 +110,7 @@ public sealed class PackagePublicationFailureTests : IDisposable
         else Assert.False(File.Exists(plan.Stage));
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Actual_ps51_zip_publication_is_exact_and_removes_owned_transfer_files(bool folder)
@@ -153,7 +153,7 @@ public sealed class PackagePublicationFailureTests : IDisposable
         Assert.False(Directory.Exists(plan.Backup));
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Actual_ps51_publish_failure_restores_or_reports_retained_backup(bool failRollback)

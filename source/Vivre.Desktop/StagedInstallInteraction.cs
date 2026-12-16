@@ -202,7 +202,7 @@ internal static class StagedInstallInteraction
             if (!owner.IsVisible) return;
             if (readiness.Ready)
             {
-                _ = vm.StageLcuForAsync(boxes); // fire-and-forget, like the panel's Stage button
+                vm.StageLcuForAsync(boxes).Forget(vm.Activity, "Install CU"); // fire-and-forget, like the panel's Stage button
                 return;
             }
 

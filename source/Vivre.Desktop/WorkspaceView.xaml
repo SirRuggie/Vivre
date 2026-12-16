@@ -367,16 +367,6 @@
                     </StackPanel>
                 </ToggleButton>
                 <ToggleButton Style="{StaticResource FilterChip}"
-                              AutomationProperties.Name="Done or up to date" Tag="{x:Static vm:RowFilter.Done}"
-                              Unchecked="OnFilterChipUnchecked"
-                              IsChecked="{Binding ActiveFilter, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static vm:RowFilter.Done}, Mode=TwoWay}">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="14" Margin="0,0,5,0"
-                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
-                        <TextBlock Text="Done" VerticalAlignment="Center" />
-                    </StackPanel>
-                </ToggleButton>
-                <ToggleButton Style="{StaticResource FilterChip}"
                               AutomationProperties.Name="Unhealthy" Tag="{x:Static vm:RowFilter.Unhealthy}"
                               Unchecked="OnFilterChipUnchecked"
                               ToolTip="Machines whose vitality is Warning, Critical, or Offline (run Check Vitals first)"
@@ -569,10 +559,10 @@
                          TextBlock.Text bindings, explicit OneWay (never a Run.Text — see panel spec). -->
                     <TextBlock FontSize="12" Margin="0,0,0,2" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                               Text="{Binding CuLaneSummary, Mode=OneWay}" />
+                               Text="{Binding CuLane.Summary, Mode=OneWay}" />
                     <TextBlock FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6" TextWrapping="Wrap"
                                Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                               Text="{Binding CuLaneNextStep, Mode=OneWay}" />
+                               Text="{Binding CuLane.NextStep, Mode=OneWay}" />
                     <!-- The four actions -->
                     <WrapPanel Orientation="Horizontal">
                         <ui:Button Content="Clean up"
@@ -951,7 +941,7 @@
             <ui:DataGrid.Columns>
                 <DataGridTemplateColumn Header="Name" CanUserReorder="False" SortMemberPath="Name" ClipboardContentBinding="{Binding Name}"
                                         Width="Auto" MinWidth="120" MaxWidth="320" CellTemplate="{StaticResource ComputerNameWithOsLabel}" />
-                <DataGridTemplateColumn Header="Ping" Width="Auto" SortMemberPath="IsOnline">
+                <DataGridTemplateColumn Header="Online" Width="Auto" SortMemberPath="IsOnline">
                     <DataGridTemplateColumn.CellStyle>
                         <Style TargetType="DataGridCell" BasedOn="{StaticResource GridCellStyle}">
                             <Setter Property="AutomationProperties.Name" Value="{Binding IsOnline, Converter={StaticResource YesNo}, StringFormat='Online: {0}'}" />
@@ -1283,7 +1273,7 @@
                         </Style>
                     </DataGridTemplateColumn.CellStyle>
                     <DataGridTemplateColumn.Header>
-                        <TextBlock TextAlignment="Center"><Run Text="Pending" /><LineBreak /><Run Text="Reboot" /></TextBlock>
+                        <TextBlock TextAlignment="Center"><Run Text="Reboot" /><LineBreak /><Run Text="Pending" /></TextBlock>
                     </DataGridTemplateColumn.Header>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>

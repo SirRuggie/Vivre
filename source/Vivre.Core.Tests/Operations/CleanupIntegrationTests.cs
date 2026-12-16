@@ -7,8 +7,16 @@ using Vivre.Core.Updates;
 
 namespace Vivre.Core.Tests.Operations;
 
-public sealed class CleanupIntegrationTests
+public sealed class CleanupIntegrationTests : IDisposable
 {
+    // Every store these tests build lives under one throwaway folder, never the real %LOCALAPPDATA%\Vivre.
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "VivreCleanupIntegrationTests_" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+    }
+
     [Fact]
     public async Task Cleanup_claim_blocks_all_conflicting_service_entries_before_transport()
     {
@@ -31,8 +39,8 @@ public sealed class CleanupIntegrationTests
             await patch.RebootWaveWuaAsync("server01", wave, progress),
         ];
         Assert.All(results, r => Assert.Contains("Free up disk space", r.Message));
-        var registry = new ProtectedStagingPathRegistry(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "paths.json"));
-        var stage = await new DeploymentService(transport, gate, registry)
+        var registry = new ProtectedStagingPathRegistry(Path.Combine(_root, Guid.NewGuid().ToString("N"), "paths.json"));
+        var stage = await new DeploymentService(transport, gate, registry, new StagingTransferJournal(Path.Combine(_root, "transfers")))
             .StageAsync("server01", @"C:\source.msi", false, @"C:\target.msi", null, default);
         Assert.False(stage.Ok);
         Assert.Contains("Free up disk space", stage.Message);
@@ -44,7 +52,7 @@ public sealed class CleanupIntegrationTests
     {
         var gate = new HostOperationCoordinator();
         var inner = new HeldCleanup();
-        var registry = new ProtectedStagingPathRegistry(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "paths.json"));
+        var registry = new ProtectedStagingPathRegistry(Path.Combine(_root, Guid.NewGuid().ToString("N"), "paths.json"));
         var first = new CoordinatedRemediationService(inner, gate, registry);
         var second = new CoordinatedRemediationService(inner, gate, registry);
         using var cancellation = new CancellationTokenSource();
@@ -69,7 +77,7 @@ public sealed class CleanupIntegrationTests
     {
         var gate = new HostOperationCoordinator();
         var inner = new HeldCleanup();
-        var registry = new ProtectedStagingPathRegistry(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "paths.json"));
+        var registry = new ProtectedStagingPathRegistry(Path.Combine(_root, Guid.NewGuid().ToString("N"), "paths.json"));
         var service = new CoordinatedRemediationService(inner, gate, registry);
         inner.Finish.SetResult(new(outcome, 1024, 50, "Windows Update service recovery failed") { SafeToReleaseHost = false });
         Assert.Equal(outcome, (await service.FreeDiskSpaceAsync("server01")).Outcome);
@@ -88,7 +96,7 @@ public sealed class CleanupIntegrationTests
         Task<HostPatchStatus> scanning = patch.ScanAsync("server01", new PatchOptions(), null);
         await transport.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var inner = new HeldCleanup();
-        var registry = new ProtectedStagingPathRegistry(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "paths.json"));
+        var registry = new ProtectedStagingPathRegistry(Path.Combine(_root, Guid.NewGuid().ToString("N"), "paths.json"));
         var cleanup = new CoordinatedRemediationService(inner, gate, registry);
         DiskCleanupResult result = await cleanup.FreeDiskSpaceAsync("SERVER01");
         Assert.False(result.Ok);

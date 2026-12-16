@@ -2,6 +2,8 @@ using System.Collections;
 using System.Globalization;
 using System.Management.Automation;
 using Vivre.Core.PowerShell;
+using static Vivre.Core.PowerShell.PSObjectReader;
+using Vivre.Core.Remoting;
 
 namespace Vivre.Core.Vitals;
 
@@ -40,10 +42,8 @@ public sealed class VitalsProbe : IVitalsProbe
         PSExecutionResult result;
         try
         {
-            result = HostName.IsLocal(host)
-                ? await _powerShell.RunLocalAsync(VitalsScript, cancellationToken).ConfigureAwait(false)
-                : await _powerShell.RunRemoteAsync(host, VitalsScript, credential, cancellationToken: cancellationToken)
-                    .ConfigureAwait(false);
+            result = await _powerShell.RunOnHostAsync(host, VitalsScript, credential, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (KerberosWrongPrincipalException ex)
         {
@@ -158,153 +158,10 @@ public sealed class VitalsProbe : IVitalsProbe
         return drives;
     }
 
-    // --- PSObject reading helpers (extend ConfigMgrClient's set with double/int/list/object). ---
-
-    private static DateTime? GetDateTime(PSObject row, string name) =>
-        Value(row, name) is DateTime dt ? dt : null;
-
-    private static string? GetString(PSObject row, string name)
-    {
-        object? value = Value(row, name);
-        return string.IsNullOrWhiteSpace(value?.ToString()) ? null : value!.ToString();
-    }
-
-    private static bool? GetNullableBool(PSObject row, string name) =>
-        Value(row, name) is bool b ? b : null;
-
-    private static double? GetDouble(PSObject row, string name)
-    {
-        object? value = Value(row, name);
-        return value switch
-        {
-            null => null,
-            double d => d,
-            IConvertible c => SafeToDouble(c),
-            _ => null,
-        };
-    }
-
-    private static int? GetInt(PSObject row, string name)
-    {
-        object? value = Value(row, name);
-        return value switch
-        {
-            null => null,
-            int i => i,
-            IConvertible c => SafeToInt(c),
-            _ => null,
-        };
-    }
-
-    /// <summary>Reads a property that may be a single value or a (possibly single-element) array of
-    /// strings, returning a flat string list. Tolerates the way PowerShell collapses one-item arrays.</summary>
-    private static IReadOnlyList<string> GetStringList(PSObject row, string name)
-    {
-        object? value = Value(row, name);
-
-        // Over PowerShell remoting, an array property comes back wrapped in a PSObject whose
-        // BaseObject is the real collection — unwrap it, or the IEnumerable check below misses it
-        // (locally the value is already the bare array). This is what makes the names list populate
-        // for remote hosts, not just the count.
-        if (value is PSObject wrapper)
-        {
-            value = wrapper.BaseObject;
-        }
-
-        if (value is null)
-        {
-            return [];
-        }
-
-        var list = new List<string>();
-        if (value is string s)
-        {
-            if (!string.IsNullOrWhiteSpace(s))
-            {
-                list.Add(s);
-            }
-        }
-        else if (value is IEnumerable seq)
-        {
-            foreach (object? element in seq)
-            {
-                string? text = (element is PSObject pso ? pso.BaseObject : element)?.ToString();
-                if (!string.IsNullOrWhiteSpace(text))
-                {
-                    list.Add(text);
-                }
-            }
-        }
-
-        return list;
-    }
-
-    /// <summary>Enumerates a property as a sequence of <see cref="PSObject"/>s (each array element
-    /// wrapped), tolerating a single non-array value or a collapsed one-element array.</summary>
-    private static IEnumerable<PSObject> EnumerateObjects(PSObject row, string name)
-    {
-        object? value = Value(row, name);
-
-        // Remoting wraps an array property in a PSObject whose BaseObject is the real collection.
-        // Unwrap it so the IEnumerable case below iterates the elements instead of treating the whole
-        // wrapper as one item (which is why remote Drives/Events came back empty while counts didn't).
-        if (value is PSObject wrapper && wrapper.BaseObject is IEnumerable and not string)
-        {
-            value = wrapper.BaseObject;
-        }
-
-        switch (value)
-        {
-            case null:
-                yield break;
-            case PSObject single when single.BaseObject is not IEnumerable or string:
-                yield return single;
-                break;
-            case IEnumerable seq when value is not string:
-                foreach (object? element in seq)
-                {
-                    if (element is not null)
-                    {
-                        yield return element as PSObject ?? new PSObject(element);
-                    }
-                }
-
-                break;
-            default:
-                yield return new PSObject(value);
-                break;
-        }
-    }
-
-    private static object? Value(PSObject row, string name) => row.Properties[name]?.Value;
-
-    private static double? SafeToDouble(IConvertible c)
-    {
-        try
-        {
-            return c.ToDouble(CultureInfo.InvariantCulture);
-        }
-        catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
-        {
-            return null;
-        }
-    }
-
-    private static int? SafeToInt(IConvertible c)
-    {
-        try
-        {
-            return c.ToInt32(CultureInfo.InvariantCulture);
-        }
-        catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
-        {
-            return null;
-        }
-    }
 
     // One round-trip per host: every probe is in its own try/catch so a denied/absent source leaves a
     // null field instead of failing the pull. PS7 throughout (Get-CimInstance, not Get-WmiObject).
-    private const string VitalsScript = """
+    private const string VitalsScript = $$"""
         $ErrorActionPreference = 'SilentlyContinue'
 
         # --- Fixed disks (DriveType 3) ---
@@ -350,21 +207,20 @@ public sealed class VitalsProbe : IVitalsProbe
             $stoppedNames = @($stopped | Select-Object -First 15 -ExpandProperty DisplayName)
         } catch { }
 
-        # --- Pending reboot (CBS key / Windows Update / SCCM client) ---
+        # --- Pending reboot (shared OS signals: CBS / Windows Update / pending rename, plus the SCCM client) ---
         # PendingFileRenameOperations is deliberately NOT used: benign file ops (AV definition swaps,
         # installer temp cleanup) populate it and it accumulates on long-uptime servers, so it massively
         # over-reports "reboot pending". Match SCCM's own DetermineIfRebootPending plus the CBS and Windows
         # Update reboot keys instead, so the column agrees with the ConfigMgr console.
         $rebootPending = $null
         try {
-            $cbs = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
-            $wu  = Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'
+            {{PendingRebootSignals.Fragment}}
             $ccm = $false
             try {
                 $r = Invoke-CimMethod -Namespace 'ROOT\ccm\ClientSDK' -ClassName CCM_ClientUtilities -MethodName DetermineIfRebootPending -ErrorAction Stop
                 $ccm = [bool]$r.RebootPending -or [bool]$r.IsHardRebootPending
             } catch { }
-            $rebootPending = [bool]($cbs -or $wu -or $ccm)
+            $rebootPending = [bool]($osRebootPending -or $ccm)
         } catch { }
 
         # --- Logged-on interactive users ---

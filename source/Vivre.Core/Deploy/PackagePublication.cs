@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
+using Vivre.Core.PowerShell;
+
 namespace Vivre.Core.Deploy;
 
 internal sealed record PackageManifest(string[] Directories, ManifestFile[] Files);
@@ -252,7 +254,7 @@ internal static class PackagePublication
     private static bool Exists(string path, bool folder) => folder ? Directory.Exists(path) : File.Exists(path);
     private static void Move(string from, string to, bool folder) { if (folder) Directory.Move(from, to); else File.Move(from, to, false); }
     private static void DeleteOwned(string path, bool folder) { RejectReparseDestination(path, folder); if (folder) { if (Directory.Exists(path)) Directory.Delete(path, true); } else if (File.Exists(path)) File.Delete(path); }
-    private static string Quote(string value) => "'" + value.Replace("'", "''") + "'";
+    private static string Quote(string value) => PsLiteral.Quote(value);
 
     private const string Functions = """
         function Assert-VivreNoReparse($target, $folder) {

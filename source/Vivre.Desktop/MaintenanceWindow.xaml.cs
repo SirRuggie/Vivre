@@ -23,10 +23,11 @@ public partial class MaintenanceWindow : FluentWindow
     private readonly WorkspaceViewModel _vm;
     private readonly IReadOnlyList<Computer> _computers;
     // The WUG server address is a machine-wide operational setting (shared across operators).
-    private readonly SharedSettingsStore _shared = new();
+    private readonly SharedSettingsStore _shared;
 
     public MaintenanceWindow(WorkspaceViewModel vm, IReadOnlyList<Computer> computers)
     {
+        _shared = vm.SharedStore;
         InitializeComponent();
         _vm = vm;
         _computers = computers;
@@ -40,9 +41,10 @@ public partial class MaintenanceWindow : FluentWindow
         {
             ServerBox.Text = _shared.Load().WugServer;
         }
-        catch
+        catch (Exception ex)
         {
             ServerBox.Text = "10.70.25.111"; // a read failure just falls back to the default
+            vm.Activity.Warn(null, $"WUG maintenance: could not read the saved WUG server, using the default: {ex.Message}");
         }
 
         // The initial Checked event during InitializeComponent hits the null-guard, so sync the
@@ -195,7 +197,7 @@ public partial class MaintenanceWindow : FluentWindow
             // Fire-and-forget: the VM runs it in the background and reports per-row + to the activity
             // log, so we close immediately and the user can keep working / start another. The password
             // was captured synchronously above, so closing the window can't invalidate it.
-            _ = _vm.SetWugMaintenanceAsync(_computers, enable, server, user, pw, ReasonBox.Text.Trim());
+            _vm.SetWugMaintenanceAsync(_computers, enable, server, user, pw, ReasonBox.Text.Trim()).Forget(_vm.Activity, "WUG maintenance");
             Close();
         }
         catch (Exception ex)
