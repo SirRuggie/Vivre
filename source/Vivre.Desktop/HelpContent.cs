@@ -627,7 +627,7 @@ public static class HelpContent
             Keywords = "reboot verify wave confirm rescan ubr build 2016 wua outcome back online remaining up to date installed unverified couldn't confirm servicing wait settle nothing to commit force reboot",
             Lines =
             [
-                "After installing updates, a banner above the grid in every Patching view counts the machines that need a reboot (and how many are CU lane). Click Select them to select exactly those machines (it never reboots), then Reboot & verify… in the banner, and confirm the machine count and consequences — nothing reboots without your confirm. Until machines are selected, Reboot & verify is disabled and shows \"Select machines first\" beside it.",
+                "After installing updates, a banner above the grid in every Patching view counts the machines that need a reboot (and how many are CU lane). Click Select them to select exactly those machines (it never reboots), then Reboot & verify… in the banner, and confirm the machine count and consequences — nothing reboots without your confirm. Until machines are selected, Reboot & verify is disabled and shows \"Select machines first\" beside it. The button shows how many selected machines it will reboot, for example Reboot & verify (1)…; it does not act on the whole banner count unless you selected them all.",
                 "You can also select machines yourself and use right-click ▸ Reboot & verify…:",
                 "1. Select the machines you want to reboot.",
                 "2. Right-click ▸ Reboot & verify…",

@@ -39,4 +39,11 @@ public class RebootNeededBannerTests
     [InlineData(1, 1, "1 machine needs a reboot (CU lane).")]
     public void BannerText_names_the_count_and_cu_lane_share(int total, int cuLane, string expected) =>
         Assert.Equal(expected, RebootVerifyMenu.BannerText(total, cuLane));
+
+    [Theory]
+    [InlineData(0, "Reboot & verify…")]
+    [InlineData(1, "Reboot & verify (1)…")]
+    [InlineData(28, "Reboot & verify (28)…")]
+    public void ButtonLabel_shows_the_selected_count(int selected, string expected) =>
+        Assert.Equal(expected, RebootVerifyMenu.ButtonLabel(selected));
 }

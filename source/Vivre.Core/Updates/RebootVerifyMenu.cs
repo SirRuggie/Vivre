@@ -63,4 +63,9 @@ public static class RebootVerifyMenu
 
         return text + ".";
     }
+
+    /// <summary>The Reboot &amp; verify button label. It shows how many selected machines the click acts on,
+    /// e.g. "Reboot &amp; verify (1)…", so the operator can see it is the selection, not the banner total.</summary>
+    public static string ButtonLabel(int selectedCount) =>
+        selectedCount > 0 ? $"Reboot & verify ({selectedCount})…" : "Reboot & verify…";
 }

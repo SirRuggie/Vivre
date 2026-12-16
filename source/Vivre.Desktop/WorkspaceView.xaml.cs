@@ -1164,6 +1164,10 @@ public partial class WorkspaceView : UserControl
             bool anySelected = vm.SelectedComputers.Count > 0;
             RebootWaveButton.IsEnabled = anySelected;
             BannerRebootVerifyButton.IsEnabled = anySelected;
+            // Show the number of selected machines the click acts on, e.g. "Reboot & verify (1)…".
+            string rebootLabel = RebootVerifyMenu.ButtonLabel(vm.SelectedComputers.Count);
+            RebootWaveButton.Content = rebootLabel;
+            BannerRebootVerifyButton.Content = rebootLabel;
             // Visible reason beside each disabled Reboot & verify button (not only in the tooltip).
             Visibility hint = anySelected ? Visibility.Collapsed : Visibility.Visible;
             RebootSelectHint.Visibility = hint;
