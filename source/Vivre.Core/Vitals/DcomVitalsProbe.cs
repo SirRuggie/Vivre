@@ -19,7 +19,7 @@ public sealed class DcomVitalsProbe : IDcomVitalsReader
 {
     // CIM call timeout — same as WmiHostProbe.ProbeTimeout, long enough for a responsive server
     // but short enough that a hung WMI provider doesn't stall the sweep indefinitely.
-    private static readonly TimeSpan CimTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan CimTimeout = DcomSession.DefaultTimeout;
 
     // HKEY_LOCAL_MACHINE hive constant used by StdRegProv key-existence checks.
 
@@ -34,13 +34,9 @@ public sealed class DcomVitalsProbe : IDcomVitalsReader
     private static MachineVitals ReadSync(string host, CancellationToken cancellationToken)
     {
         // No explicit credential: ambient Windows identity, exactly like WmiHostProbe.
-        using var options = new DComSessionOptions { Timeout = CimTimeout };
-        using CimSession session = CimSession.Create(host, options);
-        using var cimOptions = new CimOperationOptions
-        {
-            Timeout = CimTimeout,
-            CancellationToken = cancellationToken,
-        };
+        using DcomSession dcom = DcomSession.Open(host, CimTimeout, cancellationToken);
+        CimSession session = dcom.Session;
+        CimOperationOptions cimOptions = dcom.Options;
 
         // --- Fixed disks (DriveType 3) ---
         double? sysFreePct = null;

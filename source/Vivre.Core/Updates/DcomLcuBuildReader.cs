@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Management.Infrastructure;
 using Microsoft.Management.Infrastructure.Options;
+using Vivre.Core.Remoting;
 
 namespace Vivre.Core.Updates;
 
@@ -13,7 +14,7 @@ namespace Vivre.Core.Updates;
 /// </remarks>
 public sealed class DcomLcuBuildReader : ILcuBuildReader
 {
-    private static readonly TimeSpan CimTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan CimTimeout = DcomSession.DefaultTimeout;
     private const uint HklmHive = 0x80000002;
     private const string CurrentVersionKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
 
@@ -29,13 +30,9 @@ public sealed class DcomLcuBuildReader : ILcuBuildReader
     {
         try
         {
-            using var options = new DComSessionOptions { Timeout = CimTimeout };
-            using CimSession session = CimSession.Create(host, options);
-            using var cimOptions = new CimOperationOptions
-            {
-                Timeout = CimTimeout,
-                CancellationToken = cancellationToken,
-            };
+            using DcomSession dcom = DcomSession.Open(host, CimTimeout, cancellationToken);
+            CimSession session = dcom.Session;
+            CimOperationOptions cimOptions = dcom.Options;
 
             int? currentBuild = ReadStringAsInt(session, cimOptions, "CurrentBuild");
             int? ubr = ReadDword(session, cimOptions, "UBR");

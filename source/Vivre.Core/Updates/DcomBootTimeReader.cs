@@ -1,5 +1,6 @@
 using Microsoft.Management.Infrastructure;
 using Microsoft.Management.Infrastructure.Options;
+using Vivre.Core.Remoting;
 
 namespace Vivre.Core.Updates;
 
@@ -13,7 +14,7 @@ namespace Vivre.Core.Updates;
 /// </remarks>
 public sealed class DcomBootTimeReader : IBootTimeReader
 {
-    private static readonly TimeSpan CimTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan CimTimeout = DcomSession.DefaultTimeout;
 
     public Task<BootTimeReading?> ReadAsync(string host, CancellationToken cancellationToken)
     {
@@ -27,13 +28,9 @@ public sealed class DcomBootTimeReader : IBootTimeReader
     {
         try
         {
-            using var options = new DComSessionOptions { Timeout = CimTimeout };
-            using CimSession session = CimSession.Create(host, options);
-            using var cimOptions = new CimOperationOptions
-            {
-                Timeout = CimTimeout,
-                CancellationToken = cancellationToken,
-            };
+            using DcomSession dcom = DcomSession.Open(host, CimTimeout, cancellationToken);
+            CimSession session = dcom.Session;
+            CimOperationOptions cimOptions = dcom.Options;
 
             foreach (CimInstance instance in session.QueryInstances(
                 @"root\cimv2", "WQL",

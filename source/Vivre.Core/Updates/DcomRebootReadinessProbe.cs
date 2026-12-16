@@ -30,7 +30,7 @@ namespace Vivre.Core.Updates;
 /// </remarks>
 public sealed class DcomRebootReadinessProbe : IRebootReadinessProbe
 {
-    private static readonly TimeSpan CimTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan CimTimeout = DcomSession.DefaultTimeout;
 
     /// <summary>CBS key whose mere existence signals that an update is staged and waiting for a reboot
     /// to commit. We only need to know it's there — EnumKey ReturnValue 0 = present.</summary>
@@ -49,13 +49,9 @@ public sealed class DcomRebootReadinessProbe : IRebootReadinessProbe
     {
         try
         {
-            using var options = new DComSessionOptions { Timeout = CimTimeout };
-            using CimSession session = CimSession.Create(host, options);
-            using var cimOptions = new CimOperationOptions
-            {
-                Timeout = CimTimeout,
-                CancellationToken = cancellationToken,
-            };
+            using DcomSession dcom = DcomSession.Open(host, CimTimeout, cancellationToken);
+            CimSession session = dcom.Session;
+            CimOperationOptions cimOptions = dcom.Options;
 
             // Signal 1: TrustedInstaller service must be Stopped.
             string? tiState = QueryFirstString(
