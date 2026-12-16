@@ -1532,11 +1532,12 @@ public partial class MainWindow : FluentWindow
         menu.Items.Add(new Separator());
         var snapshotValid = WorkspaceActions.CaptureContextValidity(vm);
         bool Valid() => ReferenceEquals(Shell?.SelectedTab, vm) && Shell.AllTabs.Contains(vm) && snapshotValid();
-        foreach (var (label, command) in new[] {
-            ("Remove offline — all in tab", (System.Windows.Input.ICommand)vm.RemoveOfflineCommand),
-            ("Clear results — all in tab", (System.Windows.Input.ICommand)vm.ClearResultsCommand) })
+        int removable = vm.RemovableOfflineCount;
+        foreach (var (label, command, enabled) in new[] {
+            ($"Remove offline ({removable}) — all in tab", (System.Windows.Input.ICommand)vm.RemoveOfflineCommand, removable > 0),
+            ("Clear results — all in tab", (System.Windows.Input.ICommand)vm.ClearResultsCommand, true) })
         {
-            var item = new MenuItem { Header = label, IsEnabled = command.CanExecute(null) };
+            var item = new MenuItem { Header = label, IsEnabled = enabled && command.CanExecute(null) };
             item.Click += (_, _) =>
             {
                 if (Valid() && command.CanExecute(null)) command.Execute(null);

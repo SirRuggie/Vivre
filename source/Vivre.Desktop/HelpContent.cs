@@ -497,7 +497,7 @@ public static class HelpContent
             Keywords = "remove delete offline clear",
             Lines =
             [
-                "Actions ▸ Remove offline — all in tab drops every offline (red) machine from the tab. Actions ▸ Clear results — all in tab clears the Command result column. Both include unselected rows.",
+                "Actions ▸ Remove offline (N) — all in tab drops the offline (red) machines from the tab; N is how many it will remove. Offline rows that a running operation still owns (for example a box mid-reboot or mid-install) are kept, and the Activity log says how many. Removed machines stay in any saved list. Actions ▸ Clear results — all in tab clears the Command result column. Both include unselected rows.",
                 "Patching puts Scan/Install first, followed by the grouped health checks; Stop stays on the toolbar. The other Actions shortcuts require selected machines and show their selected count.",
                 "Or select machines and press Delete (it confirms for large selections).",
             ],

@@ -397,11 +397,21 @@ public partial class WorkspaceViewModel
         }
     }
 
-    /// <summary>Drops the offline rows from the grid.</summary>
+    /// <summary>An offline row that a running operation still owns (held by a sweep, mid-install/uninstall,
+    /// or suppressed for a client action) — e.g. a box that reads offline because it is mid-reboot.
+    /// Remove offline keeps these.</summary>
+    private bool IsOfflineRowInUse(Computer c) => IsRowBusy(c) || c.IsPatching || _monitorSkipRows.ContainsKey(c.Name);
+
+    /// <summary>How many rows Remove offline would drop right now (offline and not in use).</summary>
+    public int RemovableOfflineCount => Computers.Count(c => c.IsOnline == false && !IsOfflineRowInUse(c));
+
+    /// <summary>Drops the offline rows from the grid, keeping any a running operation still owns.</summary>
     [RelayCommand]
     private void RemoveOffline()
     {
-        var removed = Computers.Where(c => c.IsOnline == false).ToList();
+        var offline = Computers.Where(c => c.IsOnline == false).ToList();
+        var removed = offline.Where(c => !IsOfflineRowInUse(c)).ToList();
+        int kept = offline.Count - removed.Count;
         foreach (Computer computer in removed)
         {
             Computers.Remove(computer);
@@ -414,9 +424,10 @@ public partial class WorkspaceViewModel
             FocusedComputer = null;
         }
 
-        if (removed.Count > 0)
+        if (removed.Count > 0 || kept > 0)
         {
-            _activity.Info(null, $"Removed {removed.Count} offline machine(s) from this tab.");
+            string keptText = kept > 0 ? $"; kept {kept} still in use by a running operation" : string.Empty;
+            _activity.Info(null, $"Removed {removed.Count} offline machine(s) from this tab{keptText}.");
         }
 
         OnPropertyChanged(nameof(SelectionSummary));
