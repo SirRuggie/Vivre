@@ -196,7 +196,7 @@ public partial class MaintenanceWindow : FluentWindow
             // Fire-and-forget: the VM runs it in the background and reports per-row + to the activity
             // log, so we close immediately and the user can keep working / start another. The password
             // was captured synchronously above, so closing the window can't invalidate it.
-            _ = _vm.SetWugMaintenanceAsync(_computers, enable, server, user, pw, ReasonBox.Text.Trim());
+            _vm.SetWugMaintenanceAsync(_computers, enable, server, user, pw, ReasonBox.Text.Trim()).Forget(_vm.Activity, "WUG maintenance");
             Close();
         }
         catch (Exception ex)

@@ -246,7 +246,7 @@ public partial class DeployWindow : FluentWindow
         // Fire-and-forget the copy (the service copies the source files itself — SMB, else WinRM), so the
         // window closes and the user can keep working; the per-row Command result + activity log carry
         // progress. Nothing is zipped/read here — the source files are copied at stage time.
-        _ = _vm.StageSelectedAsync(_computers, package.Path, package.IsFolder, targetPath, package.Name);
+        _vm.StageSelectedAsync(_computers, package.Path, package.IsFolder, targetPath, package.Name).Forget(_vm.Activity, "Stage software");
         Close();
     }
 

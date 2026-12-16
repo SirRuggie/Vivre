@@ -493,7 +493,7 @@ public partial class WorkspaceView : UserControl
             int selCount = vm.SelectedComputers.Count;
 
             var scan = WithIcon(GuardItem(new MenuItem { Header = $"Scan selected ({selCount})", IsEnabled = anyActionable }), SymbolRegular.Search24);
-            scan.Click += (_, _) => _ = vm.ScanSelectedAsync([.. vm.SelectedComputers]);
+            scan.Click += (_, _) => vm.ScanSelectedAsync([.. vm.SelectedComputers]).Forget(vm.Activity, "Scan selected");
             _gridMenu.Items.Add(scan);
 
             var install = WithIcon(GuardItem(new MenuItem { Header = $"Install selected ({selCount})", IsEnabled = anyActionable }), SymbolRegular.ArrowDownload24);
@@ -509,7 +509,7 @@ public partial class WorkspaceView : UserControl
                 // Staged-patching gate: a flagged 2016 box whose CU isn't staged routes through the decision dialog.
                 if (await StagedInstallInteraction.ResolveAsync(Window.GetWindow(this), vm, targets) == StagedInstallOutcome.ProceedNormally)
                 {
-                    _ = vm.InstallSelectedAsync(targets);
+                    vm.InstallSelectedAsync(targets).Forget(vm.Activity, "Install");
                 }
             };
             _gridMenu.Items.Add(install);
@@ -1046,7 +1046,7 @@ public partial class WorkspaceView : UserControl
     {
         new ComputerDetailWindow(vm.CreateDetailViewModel(computer)) { Owner = OwnerWindow }.Show();
         // Fill in the OS on demand (the window binds the live model, so it appears when ready).
-        _ = vm.FetchOperatingSystemAsync(computer);
+        vm.FetchOperatingSystemAsync(computer).Forget(vm.Activity, "Read operating system");
     }
 
     private void OnShowMessages(object sender, RoutedEventArgs e)

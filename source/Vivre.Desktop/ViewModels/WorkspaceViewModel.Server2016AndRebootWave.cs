@@ -1427,7 +1427,7 @@ public partial class WorkspaceViewModel
             // Fill the real download sizes from the Microsoft Update Catalog (async, cached per KB). The grid
             // shows a dash / WUA-definite size until the lookup answers, then upgrades to the catalog size.
             // Fire-and-forget — display-only, never blocks or gates the scan.
-            _ = ResolveCatalogSizesAsync(computer, scope);
+            ResolveCatalogSizesAsync(computer, scope).Forget(_activity, "Update size lookup");
             // Cache per-scope so toggling between Applicable / Installed preserves the data.
             if (scope == UpdateScope.Installed)
             {

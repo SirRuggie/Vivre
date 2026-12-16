@@ -795,7 +795,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         _directoryLabelPending.Add(computer);
         if (_directoryLabelsRunning) return;
         _directoryLabelsRunning = true;
-        _ = RefreshDirectoryLabelsAsync();
+        RefreshDirectoryLabelsAsync().Forget(_activity, "AD label lookup");
     }
 
     private async Task RefreshDirectoryLabelsAsync()
@@ -1911,7 +1911,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         // Publish the newest dispatch identity before its watcher starts. Any older watcher remains harmless:
         // it checks this identity after every await and its conditional finally cannot remove this claim.
         _fastRebootWatches[computer.Name] = rebootGeneration;
-        _ = RunFastRebootWatchAsync(computer, baseline, expectedStatus, rebootGeneration, token);
+        RunFastRebootWatchAsync(computer, baseline, expectedStatus, rebootGeneration, token).Forget(_activity, "Reboot watch");
     }
 
     /// <summary>

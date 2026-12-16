@@ -137,7 +137,7 @@ public partial class SoftwareCheckWindow : FluentWindow
             RememberService(query, serviceName);
         }
 
-        _ = _vm.CheckSoftwareSelectedAsync(_computers, query, serviceName);
+        _vm.CheckSoftwareSelectedAsync(_computers, query, serviceName).Forget(_vm.Activity, "Software check");
         Close();
     }
 

@@ -43,7 +43,7 @@ public partial class CrossDomainRdpView : UserControl
         // would otherwise connect to whatever host was last selected).
         if (NodeAt(e.OriginalSource as DependencyObject) is RdpHostNodeViewModel host)
         {
-            _ = ConnectAndPromptIfNeededAsync(host);
+            ConnectAndPromptIfNeededAsync(host).Forget(Vm?.Activity, "RDP connect");
         }
     }
 

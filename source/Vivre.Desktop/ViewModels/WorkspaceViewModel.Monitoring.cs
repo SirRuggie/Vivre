@@ -455,7 +455,7 @@ public partial class WorkspaceViewModel
                         // The linked CTS is created INSIDE the runner: nothing may throw between the claim
                         // above and the try/finally that releases it, or the host keeps a claim it can never
                         // shed and never gets another verify arc for the tab's lifetime.
-                        _ = RunDetachedVerifyArcAsync(computer, is2016, token, RebootGeneration(computer.Name));
+                        RunDetachedVerifyArcAsync(computer, is2016, token, RebootGeneration(computer.Name)).Forget(_activity, "Post-reboot verify");
                     }
                 }
             }

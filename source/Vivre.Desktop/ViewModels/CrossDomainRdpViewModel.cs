@@ -25,6 +25,9 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
     private readonly bool _treeEditsAllowed;
     private bool _credentialSavedBeforeTreeSave;
 
+    /// <summary>The app's activity log (for the view's fire-and-forget fault logging).</summary>
+    internal IActivityLog Activity => _activity;
+
     public CrossDomainRdpViewModel(RdpHostStore hostStore, RdpCredentialStore creds, IActivityLog activity)
     {
         _hostStore = hostStore;

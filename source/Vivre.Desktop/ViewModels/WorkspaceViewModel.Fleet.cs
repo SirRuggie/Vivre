@@ -203,7 +203,7 @@ public partial class WorkspaceViewModel
 
         if (value && IsMonitoring && _monitorCts is { } cts && Computers.Count > 0)
         {
-            _ = MonitorRowsAsync([.. Computers], cts.Token);
+            MonitorRowsAsync([.. Computers], cts.Token).Forget(_activity, "Monitoring");
         }
     }
 
@@ -218,7 +218,7 @@ public partial class WorkspaceViewModel
         {
             var cts = new CancellationTokenSource();
             _monitorCts = cts;
-            _ = MonitorLoopAsync(cts.Token);
+            MonitorLoopAsync(cts.Token).Forget(_activity, "Monitoring loop");
         }
     }
 
@@ -309,7 +309,7 @@ public partial class WorkspaceViewModel
         // Check newly-added rows right away rather than waiting for the next monitor tick.
         if (IsMonitoring && _monitorCts is { } cts)
         {
-            _ = MonitorRowsAsync(added, cts.Token);
+            MonitorRowsAsync(added, cts.Token).Forget(_activity, "Monitoring");
         }
 
         // "Live by default": run the FULL Check Vitals pass on the new rows — exactly what the Check
@@ -332,8 +332,8 @@ public partial class WorkspaceViewModel
             {
                 // Vitals registers rows in the held-rows registry (preventing conflicting ops); the custom-column
                 // fill runs passively (no registration) so it never blocks and is never blocked by the sweep.
-                _ = RunSweepAsync(toSweep, CheckHealthAndVitalsRowAsync, "Checking vitals");
-                _ = RunCustomColumnsSelectedAsync(toSweep);
+                RunSweepAsync(toSweep, CheckHealthAndVitalsRowAsync, "Checking vitals").Forget(_activity, "Auto-check");
+                RunCustomColumnsSelectedAsync(toSweep).Forget(_activity, "Custom columns");
             }
 
             Dispatcher? dispatcher = System.Windows.Application.Current?.Dispatcher;
@@ -355,12 +355,12 @@ public partial class WorkspaceViewModel
             string[] toReap = [.. added.Select(c => c.Name)];
             if (dispatcher is null)
             {
-                _ = _reaper.ReapAsync(toReap);
+                _reaper.ReapAsync(toReap).Forget(_activity, "Orphan reboot-service cleanup");
             }
             else
             {
                 _ = dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,
-                    (Action)(() => _ = _reaper.ReapAsync(toReap)));
+                    (Action)(() => _reaper.ReapAsync(toReap).Forget(_activity, "Orphan reboot-service cleanup")));
             }
         }
     }

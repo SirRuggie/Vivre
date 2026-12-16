@@ -108,7 +108,7 @@ public partial class ColumnsWindow : FluentWindow
     }
 
     private void OnRefresh(object sender, RoutedEventArgs e) =>
-        _ = _vm.RunCustomColumnsSelectedAsync([.. _vm.Computers]);
+        _vm.RunCustomColumnsSelectedAsync([.. _vm.Computers]).Forget(_vm.Activity, "Custom columns");
 
     private bool AddAndRun(CustomColumnSpec spec)
     {
@@ -117,7 +117,7 @@ public partial class ColumnsWindow : FluentWindow
         catch (InvalidOperationException ex) { ShowStatus(ex.Message); return false; }
         // Fill ONLY the new column across the loaded machines — existing columns keep their values
         // (use "Refresh values" to deliberately re-run everything).
-        _ = _vm.RunCustomColumnAsync([.. _vm.Computers], spec);
+        _vm.RunCustomColumnAsync([.. _vm.Computers], spec).Forget(_vm.Activity, "Custom column");
         return true;
     }
 

@@ -578,9 +578,9 @@ public partial class SettingsPage : UserControl
         catch (Exception ex)
         {
             _log?.Error(null, $"Couldn't save shared settings to C:\\ProgramData\\Vivre\\settings.json. {ex.Message}");
-            _ = Dialogs.InformAsync("Couldn't save shared settings",
+            Dialogs.InformAsync("Couldn't save shared settings",
                 "The change couldn't be saved to the machine-wide settings file "
-                + $"(C:\\ProgramData\\Vivre\\settings.json), so it won't stick:\n\n{ex.Message}");
+                + $"(C:\\ProgramData\\Vivre\\settings.json), so it won't stick:\n\n{ex.Message}").Forget(_log, "Settings save notice");
             return false;
         }
     }

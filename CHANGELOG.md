@@ -8,6 +8,7 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- **Background work that fails unexpectedly is now logged with the reason.** About 25 actions that run without the screen waiting on them (monitoring, scans, installs started from the menu, RDP connect, orphan-service cleanup and others) used to lose an unexpected error silently. The error now shows in the Activity log, with the full detail in the log file.
 - **A clock jump on the Vivre PC no longer fails a running install.** The install silence watchdogs (WinRM and SMB lanes) now measure silence with a monotonic timer instead of the wall clock, so a VM resume or NTP correction can't fake minutes of silence and stop a healthy agent.
 - **The reboot column no longer disagrees between Health check, Vitals and background monitoring.** All three now use one shared definition of "reboot pending": the CBS and Windows Update reboot keys, a pending computer rename, and the ConfigMgr client's own answer. Before, only background monitoring counted a pending rename.
 - **Copy no longer errors or fails silently when the clipboard is busy.** Grid copy (names, rows, single fields) and Activity copy now report "Could not copy" in the activity log when another program holds the clipboard, instead of raising an error or doing nothing.

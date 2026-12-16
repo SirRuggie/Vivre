@@ -136,7 +136,7 @@ public partial class MainWindow : FluentWindow
         // states, two code generations) — keep it for any future layout-drift suspicion.
         if (Environment.GetEnvironmentVariable("VIVRE_LAYOUT_PROBE") == "1")
         {
-            _ = RunLayoutProbeAsync();
+            RunLayoutProbeAsync().Forget(Log, "Layout probe");
         }
     }
 
@@ -1114,7 +1114,7 @@ public partial class MainWindow : FluentWindow
     {
         if (Shell?.SelectedTab is WorkspaceViewModel { HasSelection: true } vm)
         {
-            _ = RunInstallFlowAsync(vm, selectionOnly: true);
+            RunInstallFlowAsync(vm, selectionOnly: true).Forget(Log, "Install");
         }
     }
 
@@ -1125,7 +1125,7 @@ public partial class MainWindow : FluentWindow
     {
         if (Shell?.SelectedTab is WorkspaceViewModel { HasSelection: true } vm)
         {
-            _ = vm.ScanSelectedAsync([.. vm.SelectedComputers]);
+            vm.ScanSelectedAsync([.. vm.SelectedComputers]).Forget(Log, "Scan");
         }
     }
 

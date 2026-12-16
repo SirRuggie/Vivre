@@ -96,7 +96,7 @@ public partial class WugStateWindow : FluentWindow
             // Fire-and-forget: the VM runs the read-only check in the background and reports per-row + to
             // the activity log, so we close immediately. The password was captured synchronously above, so
             // closing the window can't invalidate it.
-            _ = _vm.CheckWugStateAsync(_computers, server, user, pw);
+            _vm.CheckWugStateAsync(_computers, server, user, pw).Forget(_vm.Activity, "WUG state check");
             Close();
         }
         catch (Exception ex)
