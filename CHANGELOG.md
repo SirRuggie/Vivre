@@ -8,6 +8,7 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- **Bundled PowerShell and security libraries updated to their latest patch releases.** PowerShell engine 7.6.7 → 7.6.11; cryptography (XML, PKCS) 10.0.13 → 10.0.16; DPAPI (saved RDP passwords) 10.0.5 → 10.0.16. Patch-level servicing only; no major-version moves.
 - **Local PowerShell runs no longer open their session on the window's thread.** WUG checks, local scripts and the Windows Update controller now start PowerShell on a background thread, so the first run can't freeze the window while PowerShell 7 loads, and a session that fails to open is cleaned up instead of leaked.
 - **Quiet fallbacks now record why they happened.** Twelve places that fall back without failing (an unreadable saved WUG server, packages folder or remembered service name, a ping or reboot probe that throws, an unreadable boot time or build before Install CU) now write the reason to the log file, and the settings ones also show a warning in the Activity log. A failure to remember a software-check service name is no longer silent. What each fallback does is unchanged.
 - **Background work that fails unexpectedly is now logged with the reason.** About 30 actions that run without the screen waiting on them (monitoring, scans, installs started from the menu, RDP connect, orphan-service cleanup, closing tabs, deleting a saved list, editing a People entry and others) used to lose an unexpected error silently. The error now shows in the Activity log, with the full detail in the log file.
