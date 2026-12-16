@@ -3514,7 +3514,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     /// box installs its non-CU updates via WUA, with the cumulative update KB explicitly excluded so the broken
     /// Express-delta CU is never pushed through WUA. Requires a scan (to know what to exclude).</param>
     private async Task InstallRowAsync(Computer computer, CancellationToken token, DateTime? scheduleAt = null,
-        bool minorOnly = false, bool allowPendingRebootInstall = false)
+        bool minorOnly = false, bool allowPendingRebootInstall = false, string? monthlyCuKb = null)
     {
         // Don't start a second operation on a row already installing/uninstalling.
         if (computer.IsPatching)
@@ -3585,7 +3585,8 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             // Settings (the same gate the Stage lane uses) so cuExclude always has the operator-declared KB as a
             // floor, then ALSO exclude EVERY CU-titled update the scan shows (CuKbs — not the single-confident
             // FindCuKb) so an ambiguous scan listing two CU KBs can't let one slip through.
-            string? settingsCu = _shared.Load().MonthlyCu?.Kb;
+            // monthlyCuKb is read ONCE when the minor-only wave starts, so every box in the wave excludes the same KB.
+            string? settingsCu = monthlyCuKb;
             if (string.IsNullOrWhiteSpace(settingsCu))
             {
                 computer.UpdatePhase = PatchPhase.Idle.ToString();
@@ -3903,19 +3904,26 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     /// fired it stopped the agent mid-DISM and deleted the package, leaving the box's outcome unknown. Dead or
     /// hung agents are still caught by the SMB lane's startup grace, service-exit check and silence watchdog
     /// (<see cref="PatchOptions.NoResponseTimeout"/>; the agent heartbeats every 10s). Stop still cancels.</remarks>
-    public Task StageLcuForAsync(IReadOnlyList<Computer> boxes) =>
-        RunPatchSweepAsync(boxes, (c, ct) => StageLcuRowAsync(c, null, ct), "Install CU", CurrentInstallThrottle(),
+    public Task StageLcuForAsync(IReadOnlyList<Computer> boxes)
+    {
+        // One settings snapshot per wave: every box stages the same CU from the same folder.
+        SharedSettings settings = _shared.Load();
+        return RunPatchSweepAsync(boxes, (c, ct) => StageLcuRowAsync(c, settings, null, ct), "Install CU", CurrentInstallThrottle(),
             System.Threading.Timeout.InfiniteTimeSpan);
+    }
 
     /// <summary>Install only the NON-cumulative updates on the given flagged 2016 boxes via WUA (decision dialog
     /// "Install minor updates only"). <see cref="InstallRowAsync"/> excludes the OS CU per row, so the broken
     /// Express-delta CU is never pushed through WUA; a box with no scan — or whose only pending update IS the CU —
     /// is skipped with a per-row note.</summary>
-    public Task InstallMinorOnlyAsync(IReadOnlyList<Computer> boxes, bool allowPendingRebootInstall = false) =>
-        RunPatchSweepAsync(boxes,
+    public Task InstallMinorOnlyAsync(IReadOnlyList<Computer> boxes, bool allowPendingRebootInstall = false)
+    {
+        string? monthlyCuKb = _shared.Load().MonthlyCu?.Kb;
+        return RunPatchSweepAsync(boxes,
             (c, ct) => InstallRowAsync(c, ct, null, minorOnly: true,
-                allowPendingRebootInstall: allowPendingRebootInstall), "Install",
+                allowPendingRebootInstall: allowPendingRebootInstall, monthlyCuKb: monthlyCuKb), "Install",
             perHostTimeout: System.Threading.Timeout.InfiniteTimeSpan);
+    }
 
     /// <summary>Pre-dialog "already current this cycle" check for the staged-update decision. For each flagged
     /// 2016 box not yet staged/verified, read its UBR over the SAME path the pre-stage check uses
@@ -4177,7 +4185,10 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         // for in-progress servicing to finish before rebooting, then stops WITHOUT rebooting (never forces).
         var servicingSettle = TimeSpan.FromMinutes(Math.Clamp(_appSettings.Load().ServicingWaitMinutes, 5, 120));
 
-        return RunPatchSweepAsync(selected, (c, ct) => RebootWaveRowAsync(c, gate, servicingSettle, ct), "Reboot & verify", _waveThrottle,
+        // Same for this month's target build: one read per wave, so every 2016 box verifies against the same UBR.
+        int targetUbr = _shared.Load().MonthlyCu?.TargetUbr ?? 0;
+
+        return RunPatchSweepAsync(selected, (c, ct) => RebootWaveRowAsync(c, gate, servicingSettle, targetUbr, ct), "Reboot & verify", _waveThrottle,
             // The wave self-bounds at its OWN honest terminals — the HardCap (since the reboot was ordered) and
             // the PostReturnConfirmWindow (reachable-but-unconfirmed → neutral Unverified). Both must fire BEFORE
             // this generic per-host watchdog, so the operator sees the wave's honest outcome, never a bare
@@ -4190,13 +4201,17 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     /// <summary>Panel button: read each targeted 2016 box's build/UBR and confirm the CU committed. Read-only;
     /// a box that can't be read yet is "not back up yet" (re-run later), never a failure.</summary>
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task Verify2016Async() =>
-        RunPatchSweepAsync(Server2016Targets(), VerifyLcuRowAsync, "Verify", _remoteSweepThrottle.Active);
+    private Task Verify2016Async()
+    {
+        int targetUbr = _shared.Load().MonthlyCu?.TargetUbr ?? 0;
+        return RunPatchSweepAsync(Server2016Targets(), (c, ct) => VerifyLcuRowAsync(c, targetUbr, ct), "Verify",
+            _remoteSweepThrottle.Active);
+    }
 
     /// <summary>Per-host stage for the 2016 lane: resolve + deliver + DISM-add this month's CU, then map the
     /// terminal status to a glanceable row state — amber "staged — run Reboot Wave" (the action-needed state,
     /// distinct from green-done and red-failed), green "already current", or red on failure.</summary>
-    private async Task StageLcuRowAsync(Computer computer, DateTime? scheduleAt, CancellationToken token)
+    private async Task StageLcuRowAsync(Computer computer, SharedSettings settings, DateTime? scheduleAt, CancellationToken token)
     {
         if (computer.IsPatching)
         {
@@ -4229,7 +4244,6 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             return;
         }
 
-        SharedSettings settings = _shared.Load();
         if (string.IsNullOrWhiteSpace(settings.MonthlyCu?.Kb))
         {
             computer.UpdatePhase = PatchPhase.Idle.ToString();
@@ -4527,7 +4541,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     ///   and OS-queryable; the actual verify comes from the post-reboot Applicable rescan.</description></item>
     /// </list>
     /// </summary>
-    private async Task RebootWaveRowAsync(Computer computer, IRebootGate gate, TimeSpan servicingSettle, CancellationToken token)
+    private async Task RebootWaveRowAsync(Computer computer, IRebootGate gate, TimeSpan servicingSettle, int targetUbr, CancellationToken token)
     {
         if (computer.IsPatching)
         {
@@ -4569,7 +4583,6 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             HostPatchStatus final;
             if (lane == RebootVerifyLane.Lcu2016)
             {
-                int targetUbr = _shared.Load().MonthlyCu?.TargetUbr ?? 0;
                 // 2016 staged box: it commits the CU slowly on shutdown and can hold the network up for
                 // 15–20+ min, so use the longer go-offline windows (ForSlowCommit) — the 8-min default
                 // false-failed these as "the reboot isn't taking" while they were genuinely committing.
@@ -5023,9 +5036,8 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     /// <summary>Per-host Verify: read the box's build/UBR and decide whether the staged CU committed. Read-only
     /// (no IsPatching claim) so it can run any time. Verified clears reboot-pending (→ green); wrong build is
     /// red; "can't read it yet" just leaves a re-check message (never a failure).</summary>
-    private async Task VerifyLcuRowAsync(Computer computer, CancellationToken token)
+    private async Task VerifyLcuRowAsync(Computer computer, int targetUbr, CancellationToken token)
     {
-        int targetUbr = _shared.Load().MonthlyCu?.TargetUbr ?? 0;
 
         computer.UpdateError = null;
         computer.UpdateMessage = "Verifying build…";

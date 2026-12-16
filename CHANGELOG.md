@@ -8,6 +8,7 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- **One CU target per wave.** Install CU, Install minor updates only, Reboot & verify and Verify now read this month's CU from Settings once when the wave starts, so every machine in the wave is checked against the same build even if someone saves a different CU mid-wave. The next wave picks up the new value.
 - **Names with curly apostrophes no longer break remote scripts.** Package names, paths, software search text and service names containing ’ or ‘ (common when pasted from Word or Outlook) could end a quoted value early in the PowerShell Vivre sends to servers, breaking the script or letting a crafted name run commands. All six places now use PowerShell's own escaper.
 
 - **The DCOM vitals check no longer reads "access denied" as "no reboot pending".** On boxes checked over DCOM, a refused registry read used to count as the reboot key being absent, so the Reboot column could say No when the truth was unknown. Only a definite "not found" now counts as not pending.
