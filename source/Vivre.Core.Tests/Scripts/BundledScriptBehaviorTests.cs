@@ -32,6 +32,26 @@ public sealed class BundledScriptBehaviorTests
         Assert.Contains(expected, result.All, StringComparison.OrdinalIgnoreCase);
     }
 
+    // The grid's Reboot column (VitalsProbe, ConfigMgrClient, HostRebootProbe) deliberately ignores
+    // PendingFileRenameOperations because it over-reports on long-uptime servers. The bundled scripts
+    // must not count it either, or "Restart - if reboot pending" force-reboots boxes the grid shows as
+    // not pending. Static content check, so it runs on every OS.
+    [Fact]
+    public void Reboot_pending_scripts_use_the_grid_signals_and_never_count_file_renames()
+    {
+        string[] restart = File.ReadAllLines(Script("Reboot", "Restart - if reboot pending.ps1"));
+        Assert.DoesNotContain(restart, line => line.Contains("PendingFileRenameOperations", StringComparison.Ordinal)
+            && line.Contains("$pending = $true", StringComparison.Ordinal));
+        string restartText = string.Join('\n', restart);
+        Assert.Contains(@"Component Based Servicing\RebootPending", restartText, StringComparison.Ordinal);
+        Assert.Contains(@"Auto Update\RebootRequired", restartText, StringComparison.Ordinal);
+        Assert.Contains("DetermineIfRebootPending", restartText, StringComparison.Ordinal);
+
+        string[] why = File.ReadAllLines(Script("Info", "Why is a reboot pending.ps1"));
+        Assert.DoesNotContain(why, line => line.Contains("PendingFileRenameOperations", StringComparison.Ordinal)
+            && line.Contains("$reasons +=", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("Count missing updates.ps1")]
     [InlineData("Download and install updates.ps1")]
