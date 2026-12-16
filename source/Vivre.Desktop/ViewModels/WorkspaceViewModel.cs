@@ -1834,8 +1834,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     {
         await SoftwareCheckState.RunAsync(computer, query, serviceName, _remoteSweepThrottle.Active, async generation =>
         {
-            using var perHost = CancellationTokenSource.CreateLinkedTokenSource(token);
-            perHost.CancelAfter(TimeSpan.FromSeconds(SoftwarePerHostTimeoutSeconds));
+            using var perHost = SweepPrimitives.PerHostBudget(token, TimeSpan.FromSeconds(SoftwarePerHostTimeoutSeconds));
             try
             {
                 // Keep the existing reachability gate, but never describe an unreachable host as absent.
@@ -2072,8 +2071,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             computer.CustomValues[spec.Name] = "…";
         }
 
-        using var perHost = CancellationTokenSource.CreateLinkedTokenSource(token);
-        perHost.CancelAfter(TimeSpan.FromSeconds(SoftwarePerHostTimeoutSeconds));
+        using var perHost = SweepPrimitives.PerHostBudget(token, TimeSpan.FromSeconds(SoftwarePerHostTimeoutSeconds));
         try
         {
             IReadOnlyDictionary<string, string?> values =
@@ -2111,9 +2109,9 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
                 computer.CustomValues[spec.Name] = "WinRM n/a";
             }
 
-            string swHint = ex is KerberosWrongPrincipalException ? WinRmDeadEnd.SoftwareRedirect : string.Empty;
-            computer.LastError = "WinRM is broken on this box, so custom columns can't run remotely here." + swHint;
-            _activity.Warn(computer.Name, $"Custom columns skipped — WinRM unavailable on this box.{swHint}");
+            (string rowError, string logLine) = WinRmDeadEnd.Describe("custom columns", "Custom columns", ex);
+            computer.LastError = rowError;
+            _activity.Warn(computer.Name, logLine);
         }
         catch (Exception ex)
         {
@@ -2254,8 +2252,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             // purpose — ScheduledNextRun is a live-filter input (RowMatchesFilter ▸ Scheduled) and the
             // bare awaits keep every row write on the UI thread; do NOT parallelize (the 7d8abd4
             // cross-thread class). CTS before try — the catch filters need it in scope.
-            using var perHost = CancellationTokenSource.CreateLinkedTokenSource(token);
-            perHost.CancelAfter(TimeSpan.FromSeconds(ClientActionPerHostTimeoutSeconds));
+            using var perHost = SweepPrimitives.PerHostBudget(token, TimeSpan.FromSeconds(ClientActionPerHostTimeoutSeconds));
             try
             {
                 PSExecutionResult result = IsLocalHost(computer.Name)
@@ -2375,8 +2372,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             // now it fails its own row at 60s and the rest of the list still gets cancelled. SEQUENTIAL
             // on purpose — ScheduledNextRun is a live-filter input and the bare awaits keep row writes
             // on the UI thread; do NOT parallelize. CTS before try — the catch filters need it in scope.
-            using var perHost = CancellationTokenSource.CreateLinkedTokenSource(token);
-            perHost.CancelAfter(TimeSpan.FromSeconds(ClientActionPerHostTimeoutSeconds));
+            using var perHost = SweepPrimitives.PerHostBudget(token, TimeSpan.FromSeconds(ClientActionPerHostTimeoutSeconds));
             try
             {
                 PSExecutionResult result = IsLocalHost(computer.Name)
@@ -2954,45 +2950,14 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         }
         else
         {
-            // Eligibility filter: exclude rows held by any currently-running operation.
-            var eligibleList = new List<Computer>();
-            var skipped = new List<(Computer Row, string BlockingLabel)>();
-            foreach (Computer row in rows)
+            // Vitals/health/ping skips → CommandResult column.
+            IReadOnlyList<Computer>? admitted = AdmitRows(rows, label ?? "sweep", static (row, message) => row.CommandResult = message);
+            if (admitted is null)
             {
-                if (_heldRows.TryGetValue(row.Name, out OperationRecord? holder))
-                {
-                    skipped.Add((row, holder.Label));
-                }
-                else
-                {
-                    eligibleList.Add(row);
-                }
-            }
-
-            // Write skip messages BEFORE BeginOperation so the skipped rows are not in the new op's set.
-            foreach ((Computer row, string blockingLabel) in skipped)
-            {
-                // Vitals/health/ping skip → CommandResult column.
-                row.CommandResult = $"Skipped — busy ({blockingLabel} running)";
-            }
-
-            // Nothing eligible → log and return without starting an op at all.
-            if (eligibleList.Count == 0)
-            {
-                string msg = rows.Count == 1
-                    ? $"Nothing started — the targeted machine is busy"
-                    : $"Nothing started — all {rows.Count} targeted machines are busy";
-                _activity.Warn(null, msg);
                 return;
             }
 
-            // Log the launch line (includes skip count when some were skipped).
-            string startMsg = skipped.Count > 0
-                ? $"Started {label ?? "sweep"} on {eligibleList.Count} ({skipped.Count} skipped — busy)"
-                : $"Started {label ?? "sweep"} on {eligibleList.Count}";
-            _activity.Info(null, startMsg);
-
-            eligible = eligibleList;
+            eligible = admitted;
         }
 
         (CancellationTokenSource cts, OperationRecord record) = BeginOperation(label, eligible, registerRows: !passive);
@@ -3000,21 +2965,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         try
         {
             Task work = Task.WhenAll(eligible.Select(row => WrapWithCompletion(operation, row, record, cts.Token)));
-
-            // Stop must free the UI immediately, even if a row's remote call is still unwinding
-            // (e.g. a rebooting host on a WinRM connect). Race the work against cancellation
-            // rather than blocking on it.
-            Task cancelled = Task.Delay(Timeout.Infinite, cts.Token);
-            if (await Task.WhenAny(work, cancelled) == work)
-            {
-                await work; // completed normally — observe results/exceptions
-            }
-            else
-            {
-                // Cancelled: stop waiting and let the orphaned work tear down on its own without
-                // surfacing as an unobserved fault.
-                _ = work.ContinueWith(static t => _ = t.Exception, TaskScheduler.Default);
-            }
+            await SweepPrimitives.AwaitUnlessStoppedAsync(work, cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -3024,6 +2975,30 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         {
             EndOperation(cts, record);
         }
+    }
+
+    /// <summary>Busy-row admission shared by <see cref="RunSweepAsync"/> and <see cref="RunPatchSweepAsync"/>:
+    /// rows held by a running operation are skipped with a message in the caller's result column, written
+    /// BEFORE BeginOperation so they are not in the new operation's set. Returns null (after a Warn) when
+    /// every target is busy, so the caller starts nothing; otherwise logs the start line.</summary>
+    private IReadOnlyList<Computer>? AdmitRows(IReadOnlyList<Computer> rows, string startLabel, Action<Computer, string> writeSkip)
+    {
+        SweepPrimitives.Admission admission = SweepPrimitives.Admit(
+            rows, name => _heldRows.TryGetValue(name, out OperationRecord? holder) ? holder.Label : null);
+
+        foreach ((Computer row, string blockingLabel) in admission.Skipped)
+        {
+            writeSkip(row, SweepPrimitives.Admission.SkipMessage(blockingLabel));
+        }
+
+        if (admission.Eligible.Count == 0)
+        {
+            _activity.Warn(null, admission.NothingStartedMessage);
+            return null;
+        }
+
+        _activity.Info(null, admission.StartedMessage(startLabel));
+        return admission.Eligible;
     }
 
     /// <summary>Wraps a per-row sweep task so the completion counter is incremented after it finishes
@@ -3113,59 +3088,19 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         // below is reserved for "all targets busy").
         if (rows.Count == 0) return;
 
-        // Eligibility filter: exclude rows held by any currently-running operation.
-        var eligible = new List<Computer>();
-        var skipped = new List<(Computer Row, string BlockingLabel)>();
-        foreach (Computer row in rows)
+        // Patch-lane skips → UpdateMessage column.
+        IReadOnlyList<Computer>? eligible = AdmitRows(rows, operationLabel ?? "operation", static (row, message) => row.UpdateMessage = message);
+        if (eligible is null)
         {
-            if (_heldRows.TryGetValue(row.Name, out OperationRecord? holder))
-            {
-                skipped.Add((row, holder.Label));
-            }
-            else
-            {
-                eligible.Add(row);
-            }
-        }
-
-        // Write skip messages to the patch-lane column (UpdateMessage) BEFORE BeginOperation.
-        foreach ((Computer row, string blockingLabel) in skipped)
-        {
-            row.UpdateMessage = $"Skipped — busy ({blockingLabel} running)";
-        }
-
-        // Nothing eligible → log and return without starting an op at all.
-        if (eligible.Count == 0)
-        {
-            string msg = rows.Count == 1
-                ? $"Nothing started — the targeted machine is busy"
-                : $"Nothing started — all {rows.Count} targeted machines are busy";
-            _activity.Warn(null, msg);
             return;
         }
-
-        // Log the launch line (includes skip count when some were skipped).
-        string startMsg = skipped.Count > 0
-            ? $"Started {operationLabel ?? "operation"} on {eligible.Count} ({skipped.Count} skipped — busy)"
-            : $"Started {operationLabel ?? "operation"} on {eligible.Count}";
-        _activity.Info(null, startMsg);
 
         (CancellationTokenSource cts, OperationRecord record) = BeginOperation(narrationLabel, eligible);
         bool cancelled = false;
         try
         {
             Task work = Task.WhenAll(eligible.Select(row => RunOnePatchHostAsync(row, operation, throttle, record, hostTimeout, cts.Token)));
-
-            Task cancelledTask = Task.Delay(Timeout.Infinite, cts.Token);
-            if (await Task.WhenAny(work, cancelledTask) == work)
-            {
-                await work;
-            }
-            else
-            {
-                cancelled = true;
-                _ = work.ContinueWith(static t => _ = t.Exception, TaskScheduler.Default);
-            }
+            cancelled = !await SweepPrimitives.AwaitUnlessStoppedAsync(work, cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -3300,8 +3235,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         await throttle.WaitAsync(token);
         try
         {
-            using var perHost = CancellationTokenSource.CreateLinkedTokenSource(token);
-            perHost.CancelAfter(hostTimeout);
+            using var perHost = SweepPrimitives.PerHostBudget(token, hostTimeout);
             try
             {
                 await operation(row, perHost.Token);
@@ -3447,8 +3381,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
                     // all attempts + backoffs. A per-attempt timeout (NOT a user Stop) is a reach failure →
                     // surface it as transient (HRESULT 0x80240438) so the runner retries; if every attempt
                     // times out it resolves to the honest "Can't reach WU" state — never a silent give-up.
-                    using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    attemptCts.CancelAfter(TimeSpan.FromSeconds(ScanAttemptTimeoutSeconds));
+                    using var attemptCts = SweepPrimitives.PerHostBudget(ct, TimeSpan.FromSeconds(ScanAttemptTimeoutSeconds));
                     try
                     {
                         return await _patch.ScanAsync(computer.Name, scanOptions, _credentials.Current, attemptCts.Token);
@@ -4981,8 +4914,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         // honest "couldn't confirm", not the wave's 4h45m per-host cap. Declared before the try so
         // the catch filter below can see it; the linked token goes INTO the probe so the deadline
         // reaches the WinRM invoke. background stays default (false): operator priority on the gate.
-        using var perCall = CancellationTokenSource.CreateLinkedTokenSource(token);
-        perCall.CancelAfter(TimeSpan.FromSeconds(RebootProbeTimeoutSeconds));
+        using var perCall = SweepPrimitives.PerHostBudget(token, TimeSpan.FromSeconds(RebootProbeTimeoutSeconds));
         bool? rebootStillPending = null; // null = probe couldn't answer — never rendered clean
         try
         {
@@ -5792,8 +5724,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         // Per-host deadline: declared BEFORE the try so the timeout catch's `when` filter below can see
         // it. The linked token goes INTO the probe (not just around the await) so the deadline reaches
         // the WinRM invoke itself — that is what unblocks a hung CCM provider and releases the gate slots.
-        using var perHost = CancellationTokenSource.CreateLinkedTokenSource(token);
-        perHost.CancelAfter(TimeSpan.FromSeconds(RebootProbeTimeoutSeconds));
+        using var perHost = SweepPrimitives.PerHostBudget(token, TimeSpan.FromSeconds(RebootProbeTimeoutSeconds));
         try
         {
             bool? was = computer.RebootRequired;
@@ -6090,8 +6021,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         // Always attempt health, regardless of ping — many servers block ICMP but
         // answer WinRM. "Online" means it responded (ICMP or WinRM), using the
         // active credential.
-        using var healthPerHost = CancellationTokenSource.CreateLinkedTokenSource(token);
-        healthPerHost.CancelAfter(TimeSpan.FromSeconds(HealthPerHostTimeoutSeconds));
+        using var healthPerHost = SweepPrimitives.PerHostBudget(token, TimeSpan.FromSeconds(HealthPerHostTimeoutSeconds));
         try
         {
             SccmClientInfo health = await _configMgr.GetClientHealthAsync(computer.Name, CurrentPsCredential(), healthPerHost.Token);
@@ -6159,9 +6089,9 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
             // text. (Vitals still reads over DCOM; the detail Connection callout explains the specifics.)
             computer.IsOnline = pingOnline;
             computer.LastStatus = pingOnline ? "Online · WinRM unavailable" : "Offline";
-            string swHint = ex is KerberosWrongPrincipalException ? WinRmDeadEnd.SoftwareRedirect : string.Empty;
-            computer.LastError = "WinRM is broken on this box, so the health check can't run remotely here." + swHint;
-            _activity.Warn(computer.Name, $"Health check skipped — WinRM unavailable on this box.{swHint}");
+            (string rowError, string logLine) = WinRmDeadEnd.Describe("the health check", "Health check", ex);
+            computer.LastError = rowError;
+            _activity.Warn(computer.Name, logLine);
         }
         catch (Exception ex)
         {
@@ -6201,8 +6131,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         ResetVitals(computer);
         computer.LastStatus = "Reading vitals…";
 
-        using var perHost = CancellationTokenSource.CreateLinkedTokenSource(token);
-        perHost.CancelAfter(TimeSpan.FromSeconds(VitalsPerHostTimeoutSeconds));
+        using var perHost = SweepPrimitives.PerHostBudget(token, TimeSpan.FromSeconds(VitalsPerHostTimeoutSeconds));
         try
         {
             MachineVitals v = await _vitals.GetVitalsAsync(computer.Name, CurrentPsCredential(), perHost.Token);
@@ -6440,18 +6369,8 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         try
         {
             Task work = Task.WhenAll(rows.Select(row => TriggerScheduleRowAsync(row, action, record, cts.Token)));
-
-            // Same Stop race as Enable WinRM: a Stop frees the UI immediately even while a CIM call
-            // lingers on its background thread; per-row results already applied are kept.
-            Task cancelledTask = Task.Delay(Timeout.Infinite, cts.Token);
-            if (await Task.WhenAny(work, cancelledTask) == work)
-            {
-                await work;
-            }
-            else
-            {
-                _ = work.ContinueWith(static t => _ = t.Exception, TaskScheduler.Default);
-            }
+            // Stop frees the UI immediately even while a call lingers; per-row results already applied are kept.
+            await SweepPrimitives.AwaitUnlessStoppedAsync(work, cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -6469,8 +6388,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     private async Task TriggerScheduleRowAsync(Computer computer, ScheduleAction action, OperationRecord record, CancellationToken token)
     {
         using IDisposable slot = await _remoteSweepThrottle.AcquirePassiveAsync(token);
-        using var perHost = CancellationTokenSource.CreateLinkedTokenSource(token); // before try — the catch filters need it in scope
-        perHost.CancelAfter(TimeSpan.FromSeconds(ClientActionPerHostTimeoutSeconds));
+        using var perHost = SweepPrimitives.PerHostBudget(token, TimeSpan.FromSeconds(ClientActionPerHostTimeoutSeconds)); // before try — the catch filters need it in scope
         try
         {
             computer.LastError = null;
@@ -6510,10 +6428,10 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         }
         catch (Exception ex) when (ex.IsWinRmUnavailable())
         {
-            string swHint = ex is KerberosWrongPrincipalException ? WinRmDeadEnd.SoftwareRedirect : string.Empty;
+            (string rowError, string logLine) = WinRmDeadEnd.Describe(action.Label, action.Label, ex);
             computer.LastStatus = "WinRM unavailable";
-            computer.LastError = $"WinRM is broken on this box, so {action.Label} can't run remotely here." + swHint;
-            _activity.Warn(computer.Name, $"{action.Label} skipped — WinRM unavailable on this box.{swHint}");
+            computer.LastError = rowError;
+            _activity.Warn(computer.Name, logLine);
         }
         catch (Exception ex)
         {
@@ -6623,18 +6541,9 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         try
         {
             Task work = Task.WhenAll(rows.Select(row => EnableWinRmRowAsync(row, record, cts.Token)));
-
-            // Same Stop race as the patch sweep: a Stop frees the UI immediately even while a CIM
-            // call lingers on its background thread; per-row results already applied are kept.
-            Task cancelledTask = Task.Delay(Timeout.Infinite, cts.Token);
-            if (await Task.WhenAny(work, cancelledTask) == work)
-            {
-                await work;
-            }
-            else
-            {
-                _ = work.ContinueWith(static t => _ = t.Exception, TaskScheduler.Default);
-            }
+            // Stop frees the UI immediately even while a CIM call lingers on its background thread;
+            // per-row results already applied are kept.
+            await SweepPrimitives.AwaitUnlessStoppedAsync(work, cts.Token);
         }
         catch (OperationCanceledException)
         {
