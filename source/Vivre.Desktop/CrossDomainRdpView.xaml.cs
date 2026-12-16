@@ -128,7 +128,7 @@ public partial class CrossDomainRdpView : UserControl
         e.Handled = true;
     }
 
-    private async void OnTreeDrop(object sender, DragEventArgs e)
+    private void OnTreeDrop(object sender, DragEventArgs e)
     {
         RdpNodeViewModel? dragged = _dragNode;
         _dragNode = null;
@@ -143,11 +143,8 @@ public partial class CrossDomainRdpView : UserControl
             return;
         }
 
-        string targetName = target?.Name ?? "the top level";
-        if (await Dialogs.ConfirmAsync("Move", $"Move “{dragged.Name}” to {targetName}?", "Move"))
-        {
-            Vm.MoveNode(dragged, target);
-        }
+        // No confirm: a move is reversible by dragging back (confirm only irreversible actions).
+        Vm.MoveNode(dragged, target);
     }
 
     // A folder target = drop onto a folder; a host target = its parent folder; empty space = top level (null).
@@ -249,6 +246,9 @@ public partial class CrossDomainRdpView : UserControl
         }
     }
 
+    private static int CountHosts(RdpFolderNodeViewModel folder) =>
+        folder.Children.Sum(child => child is RdpFolderNodeViewModel sub ? CountHosts(sub) : 1);
+
     private async void OnRemove(object sender, RoutedEventArgs e)
     {
         if (Vm is not { CanRemoveSelected: true, SelectedNode: { } node })
@@ -256,8 +256,10 @@ public partial class CrossDomainRdpView : UserControl
             return;
         }
 
-        string what = node is RdpFolderNodeViewModel ? "folder (and everything in it)" : "host";
-        if (await Dialogs.ConfirmAsync("Remove", $"Remove the {what} “{node.Name}”? Saved credentials are kept; you can re-add it.", "Remove"))
+        string what = node is RdpFolderNodeViewModel folder
+            ? $"folder “{node.Name}” and the {CountHosts(folder)} host(s) in it"
+            : $"host “{node.Name}”";
+        if (await Dialogs.ConfirmAsync("Remove", $"Remove the {what}? This can't be undone; adding it back means entering the server and login again.", "Remove"))
         {
             Vm.RemoveNode(node);
         }

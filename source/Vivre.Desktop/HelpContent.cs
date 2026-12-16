@@ -822,7 +822,7 @@ public static class HelpContent
                 "2. Click \"Folder\" or \"Host\" and fill in the details.",
                 "3. For a host, enter the Server, then a Domain / Username / Password to log in with.",
                 "4. Leave a host's Username blank to inherit the folder's credentials instead. The Add host dialog shows which folder the host goes into and whose login a blank Username would use; a new host with a Username also needs its Password.",
-                "Right-click an item for Edit / Remove / Connect; drag a host or folder to move it.",
+                "Right-click an item for Edit / Remove / Connect; drag a host or folder to move it (no prompt; drag it back to undo). Remove asks first and can't be undone: adding a host back means entering its server and login again.",
             ],
             Tip = "Passwords are encrypted with Windows DPAPI (your Windows account, this PC) in %APPDATA%\\Vivre\\rdpcreds.json — they don't roam to other users or machines.",
         },
