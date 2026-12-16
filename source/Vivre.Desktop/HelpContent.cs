@@ -475,7 +475,7 @@ public static class HelpContent
             [
                 "Right-click the machine ▸ Show messages — opens the activity log filtered to just that machine.",
                 "Or open the full log any time: click Activity log in the status bar (bottom-right) to open the dock — search by machine or text.",
-                "In the log, right-click a line ▸ Copy (or Copy all) to copy entries out — they paste as tab-separated time / machine / message.",
+                "In the log, right-click a line ▸ Copy (or Copy all, which copies every line the current search shows) to copy entries out — they paste as tab-separated time / machine / origin / message.",
             ],
         },
         new HelpTopic
