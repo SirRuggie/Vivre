@@ -6,6 +6,8 @@ it ships, then gets a dated heading.
 
 ## Unreleased
 
+## 1.22.0 — 2026-12-15
+
 ### Changed
 
 - **Reboot & verify shows its target count.** The banner and Server 2016 bar buttons now read, for example, "Reboot & verify (1)…", so it is clear the click acts on the selected machines, not on every machine the banner counts.
