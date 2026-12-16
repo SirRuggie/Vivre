@@ -231,7 +231,7 @@ public static class HelpContent
             Lines =
             [
                 "Click Ping All (or F5). Use the Ping All dropdown ▸ Ping Offline only to re-check just the offline and never-checked ones, or ▸ Ping selected (N) for just the rows you selected.",
-                "The dot (the \"Online\" column in Health; \"Ping\" in Patching) shows: green ✓ online · red ✕ offline · grey ? not checked yet.",
+                "The dot in the Online column (Health and Patching) shows: green ✓ online · red ✕ offline · grey ? not checked yet.",
             ],
             Tip = "Ping is ICMP. If you've set explicit credentials, Vivre also tries an authenticated WMI check, so ping-blocked boxes can still show online.",
         },
@@ -649,7 +649,7 @@ public static class HelpContent
                 "  Installed N · up to date — the install needed no reboot at all.",
                 "  Back online · reboot still pending — re-check — another reboot is needed; run again when ready.",
                 "  Back online · couldn't rescan — the re-scan didn't complete; use Scan to re-check.",
-                "  Back online · couldn't confirm reboot state — the reboot-pending check didn't answer (it's bounded at ~2 minutes); the Pending Reboot column shows \"?\" — re-check when convenient. Never shown as \"up to date\". Because the update re-scan here already came back clean, this one clears itself to green once background monitoring confirms no reboot is pending — but ONLY on a box that can answer the WinRM reboot-pending check. On a Kerberos-broken box that check is switched off for the session, so the row stays as it is until you re-check it yourself.",
+                "  Back online · couldn't confirm reboot state — the reboot-pending check didn't answer (it's bounded at ~2 minutes); the Reboot Pending column shows \"?\" — re-check when convenient. Never shown as \"up to date\". Because the update re-scan here already came back clean, this one clears itself to green once background monitoring confirms no reboot is pending — but ONLY on a box that can answer the WinRM reboot-pending check. On a Kerberos-broken box that check is switched off for the session, so the row stays as it is until you re-check it yourself.",
                 "  Unverified — the box came back on the network but the reboot couldn't be confirmed within ~30 minutes (e.g. its build was unreadable, its update re-scan didn't complete, or it never appeared to go down) — a neutral outcome, neither green nor red. Only the \"couldn't confirm reboot state\" case above (clean re-scan, reboot alone unconfirmed) self-heals later; the others stay Unverified until you re-check them with Verify.",
                 "  Unverified also covers two cases on the automatic check that follows a Force reboot: it gave up after 5 minutes, or you started a Check All / Check Vitals (or another reboot) on that machine while it was still running. In the second case the older check's result is discarded rather than allowed to overwrite the newer one, and the log says so. Either way the machine is left Unverified, never green — re-check it when you're ready.",
                 "  Nothing to commit — the box had no staged or pending reboot, so nothing was rebooted; neutral (grey), not a failure.",

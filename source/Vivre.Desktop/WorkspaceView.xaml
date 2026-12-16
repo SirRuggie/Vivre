@@ -941,7 +941,7 @@
             <ui:DataGrid.Columns>
                 <DataGridTemplateColumn Header="Name" CanUserReorder="False" SortMemberPath="Name" ClipboardContentBinding="{Binding Name}"
                                         Width="Auto" MinWidth="120" MaxWidth="320" CellTemplate="{StaticResource ComputerNameWithOsLabel}" />
-                <DataGridTemplateColumn Header="Ping" Width="Auto" SortMemberPath="IsOnline">
+                <DataGridTemplateColumn Header="Online" Width="Auto" SortMemberPath="IsOnline">
                     <DataGridTemplateColumn.CellStyle>
                         <Style TargetType="DataGridCell" BasedOn="{StaticResource GridCellStyle}">
                             <Setter Property="AutomationProperties.Name" Value="{Binding IsOnline, Converter={StaticResource YesNo}, StringFormat='Online: {0}'}" />
@@ -1273,7 +1273,7 @@
                         </Style>
                     </DataGridTemplateColumn.CellStyle>
                     <DataGridTemplateColumn.Header>
-                        <TextBlock TextAlignment="Center"><Run Text="Pending" /><LineBreak /><Run Text="Reboot" /></TextBlock>
+                        <TextBlock TextAlignment="Center"><Run Text="Reboot" /><LineBreak /><Run Text="Pending" /></TextBlock>
                     </DataGridTemplateColumn.Header>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
