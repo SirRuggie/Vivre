@@ -368,7 +368,8 @@ These mechanisms exist because of real production failures. Don't undo them with
   net** — the old 3-hour client-side wall clock was REMOVED: it tore down actively-progressing installs
   mid-run, and its cleanup deleted the progress file under the live watcher, mislabeling a cancelled
   mid-run install as a startup failure. Install/Uninstall sweeps pass an infinite per-host timeout
-  (like 2016 Clean up); Scan/Schedule/Stage/Verify keep their bounds. The watcher's own 2-minute
+  (like 2016 Clean up and, since Dec 2026, 2016 Install CU — the 3-hour cap also counted the CU transfer
+  queue/copy and stopped the agent mid-DISM, leaving the outcome unknown); Scan/Schedule/Verify keep their bounds. The watcher's own 2-minute
   startup check is latched behind `$progressSeen`, so "did not start" can only fire before any
   progress was ever relayed.
 - **Servicing-child quiet guidance** — DISM install/remove/query, package expansion and read-only

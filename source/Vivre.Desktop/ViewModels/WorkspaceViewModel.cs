@@ -3096,7 +3096,7 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
     {
         // Scans pass the high scan throttle; install/uninstall default to the current install cap.
         throttle ??= CurrentInstallThrottle();
-        // Per-host timeout by sweep type: Install/Uninstall and 2016 Clean up pass INFINITE (the lane's
+        // Per-host timeout by sweep type: Install/Uninstall, 2016 Install CU and Clean up pass INFINITE (the lane's
         // silence watchdog is their safety net — see InstallUpdatesAsync's remarks); the Reboot Wave passes
         // its own hard cap; Scan and the rest default to the shared PatchOptions timeout so a hung box
         // can't pin the grid.
@@ -3968,8 +3968,14 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
 
     /// <summary>Stage this month's CU on the given flagged 2016 boxes (decision dialog "Stage CU first"). Same
     /// per-host stage as the panel button, scoped to a specific set.</summary>
+    /// <remarks>INFINITE per-host timeout, like Install/Uninstall/Clean up. The 3-hour
+    /// <see cref="PatchOptions.PerHostTimeout"/> clock also counted the CU transfer queue and copy, and when it
+    /// fired it stopped the agent mid-DISM and deleted the package, leaving the box's outcome unknown. Dead or
+    /// hung agents are still caught by the SMB lane's startup grace, service-exit check and silence watchdog
+    /// (<see cref="PatchOptions.NoResponseTimeout"/>; the agent heartbeats every 10s). Stop still cancels.</remarks>
     public Task StageLcuForAsync(IReadOnlyList<Computer> boxes) =>
-        RunPatchSweepAsync(boxes, (c, ct) => StageLcuRowAsync(c, null, ct), "Install CU", CurrentInstallThrottle());
+        RunPatchSweepAsync(boxes, (c, ct) => StageLcuRowAsync(c, null, ct), "Install CU", CurrentInstallThrottle(),
+            System.Threading.Timeout.InfiniteTimeSpan);
 
     /// <summary>Install only the NON-cumulative updates on the given flagged 2016 boxes via WUA (decision dialog
     /// "Install minor updates only"). <see cref="InstallRowAsync"/> excludes the OS CU per row, so the broken

@@ -6,6 +6,10 @@ it ships, then gets a dated heading.
 
 ## Unreleased
 
+### Fixed
+
+- **Server 2016 Install CU no longer times out after 3 hours.** Slow boxes could hit the 3-hour per-machine limit (which also counted time spent waiting in the CU copy queue), and Vivre then stopped the update agent mid-install and deleted the package, leaving the result unknown. Install CU now runs without a time limit, like Install, Uninstall and Clean up. A dead or silent agent is still failed after 90 seconds of no progress or heartbeat, and Stop still cancels.
+
 ## 1.22.0 — 2026-12-15
 
 ### Changed
