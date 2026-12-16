@@ -13,6 +13,7 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- **The RDP toolbar's Disconnect button is now Close session.** It always closed the tab, while a dropped session keeps its tab as "Disconnected"; the new name matches what it does.
 - **RDP Add host no longer saves a login with a blank password.** Entering a user name without a password now asks for the password (or to clear the user name and use the folder's login). The dialog also shows which folder the host goes into and which folder's login a blank user name would use. Editing a host still keeps the saved password when left blank.
 - **People: Copy all resolved emails waits for the lookup to finish.** It is greyed out while entries are being added or looked up, so a partial list can't be copied as if complete (it used to count not-yet-checked entries as unresolved). Once finished it works as before, with unresolved entries left out.
 - **Connecting to an RDP host that is already open switches to its tab.** Before, it opened a second tab whose login usually took over and dropped the first session.
