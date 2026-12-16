@@ -6,8 +6,6 @@ using Vivre.Desktop.ViewModels;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Highlighting.Xshd;
 using Wpf.Ui.Controls;
-using MessageBox = Wpf.Ui.Controls.MessageBox;
-using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 
 namespace Vivre.Desktop;
 
@@ -172,15 +170,7 @@ public partial class ScriptsPage : UserControl
             return;
         }
 
-        var confirm = new MessageBox
-        {
-            Title = "Delete script",
-            Content = $"Delete '{script.Name}' from your library? This can't be undone.",
-            PrimaryButtonText = "Delete",
-            CloseButtonText = "Cancel",
-        };
-
-        if (await confirm.ShowDialogAsync() != MessageBoxResult.Primary)
+        if (!await Dialogs.ConfirmAsync("Delete script", $"Delete '{script.Name}' from your library? This can't be undone.", "Delete"))
         {
             return;
         }
@@ -195,13 +185,7 @@ public partial class ScriptsPage : UserControl
         }
         catch (Exception ex)
         {
-            var warn = new MessageBox
-            {
-                Title = "Script was not deleted",
-                Content = ex.Message,
-                CloseButtonText = "OK",
-            };
-            await warn.ShowDialogAsync();
+            await Dialogs.InformAsync("Script was not deleted", ex.Message);
         }
         finally { _changingSelection = false; }
     }
@@ -209,9 +193,9 @@ public partial class ScriptsPage : UserControl
     private void OnReset(object sender, RoutedEventArgs e)
     {
         if (_vm?.SelectedScript is not { } script || !_vm.CanResetSelectedScript) return;
-        if (System.Windows.MessageBox.Show(Window.GetWindow(this),
+        if (!Dialogs.Confirm(Window.GetWindow(this), "Reset built-in script",
             $"Replace your edited copy of '{script.Name}' with the current built-in version?",
-            "Reset built-in script", System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Warning) != System.Windows.MessageBoxResult.OK) return;
+            okCancel: true, defaultAccept: true)) return;
         try
         {
             _changingSelection = true;
@@ -275,9 +259,7 @@ public partial class ScriptsPage : UserControl
     private ScriptEditChoice PromptUnsavedChanges()
     {
         if (UnsavedChangesPromptOverride is not null) return UnsavedChangesPromptOverride();
-        System.Windows.MessageBoxResult result = System.Windows.MessageBox.Show(Window.GetWindow(this),
-            "Save changes to the current script before continuing?", "Unsaved script changes",
-            System.Windows.MessageBoxButton.YesNoCancel, System.Windows.MessageBoxImage.Warning);
+        System.Windows.MessageBoxResult result = Dialogs.AskSaveChanges(Window.GetWindow(this));
         return result switch
         {
             System.Windows.MessageBoxResult.Yes => ScriptEditChoice.Save,
@@ -289,8 +271,7 @@ public partial class ScriptsPage : UserControl
     private void ShowError(string title, string message)
     {
         if (ErrorPresenterOverride is not null) ErrorPresenterOverride(title, message);
-        else System.Windows.MessageBox.Show(Window.GetWindow(this), message, title,
-            System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+        else Dialogs.Notify(Window.GetWindow(this), title, message, System.Windows.MessageBoxImage.Error);
     }
 
     private void OnLibraryRefreshed(object? sender, EventArgs e)

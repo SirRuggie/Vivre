@@ -78,8 +78,7 @@ public partial class LoadComputersWindow : FluentWindow
             else if (ReplaceMode.IsChecked == true)
             {
                 if (!WorkspaceListActions.Replace(_workspace, names, message =>
-                    System.Windows.MessageBox.Show(this, message, "Replace machine list", System.Windows.MessageBoxButton.YesNo,
-                        MessageBoxImage.Warning, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes)) return;
+                    Dialogs.Confirm(this, "Replace machine list", message))) return;
             }
             else _workspace.AddComputers(names);
             Close();

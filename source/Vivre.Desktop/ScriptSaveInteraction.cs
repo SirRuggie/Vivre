@@ -11,8 +11,7 @@ internal static class ScriptSaveInteraction
         catch (ScriptOverwriteRequiredException collision)
         {
             string message = $"Replace the existing script?\n\n{collision.Destination}\n\nIts saved contents will be replaced. Choose No to keep it and use another name.";
-            bool approved = confirm?.Invoke(message) ?? MessageBox.Show(owner, message, "Replace saved script",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+            bool approved = confirm?.Invoke(message) ?? Dialogs.Confirm(owner, "Replace saved script", message);
             if (!approved) return false;
             save(collision.Revision);
             return true;

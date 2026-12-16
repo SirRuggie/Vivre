@@ -3,8 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Vivre.Core.Rdp;
 using Vivre.Desktop.ViewModels;
-using MessageBox = Wpf.Ui.Controls.MessageBox;
-using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 
 namespace Vivre.Desktop;
 
@@ -85,13 +83,7 @@ public partial class CrossDomainRdpView : UserControl
 
         if (!Vm.ConnectTo(host))
         {
-            var box = new MessageBox
-            {
-                Title = "No saved credentials",
-                Content = $"No saved credentials for '{host.Name}'.\n\nRight-click the host (or a parent folder) and choose Edit… to add a username and password.",
-                CloseButtonText = "OK",
-            };
-            await box.ShowDialogAsync();
+            await Dialogs.InformAsync("No saved credentials", $"No saved credentials for '{host.Name}'.\n\nRight-click the host (or a parent folder) and choose Edit… to add a username and password.");
         }
     }
 
@@ -152,15 +144,7 @@ public partial class CrossDomainRdpView : UserControl
         }
 
         string targetName = target?.Name ?? "the top level";
-        var confirm = new MessageBox
-        {
-            Title = "Move",
-            Content = $"Move “{dragged.Name}” to {targetName}?",
-            PrimaryButtonText = "Move",
-            CloseButtonText = "Cancel",
-        };
-
-        if (await confirm.ShowDialogAsync() == MessageBoxResult.Primary)
+        if (await Dialogs.ConfirmAsync("Move", $"Move “{dragged.Name}” to {targetName}?", "Move"))
         {
             Vm.MoveNode(dragged, target);
         }
@@ -273,15 +257,7 @@ public partial class CrossDomainRdpView : UserControl
         }
 
         string what = node is RdpFolderNodeViewModel ? "folder (and everything in it)" : "host";
-        var confirm = new MessageBox
-        {
-            Title = "Remove",
-            Content = $"Remove the {what} “{node.Name}”? Saved credentials are kept; you can re-add it.",
-            PrimaryButtonText = "Remove",
-            CloseButtonText = "Cancel",
-        };
-
-        if (await confirm.ShowDialogAsync() == MessageBoxResult.Primary)
+        if (await Dialogs.ConfirmAsync("Remove", $"Remove the {what} “{node.Name}”? Saved credentials are kept; you can re-add it.", "Remove"))
         {
             Vm.RemoveNode(node);
         }

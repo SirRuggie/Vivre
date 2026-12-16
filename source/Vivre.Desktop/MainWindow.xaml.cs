@@ -630,8 +630,7 @@ public partial class MainWindow : FluentWindow
             return;
         }
         if (Shell is { } exitShell && !WorkspaceListActions.ConfirmExit(exitShell.AllTabs, message =>
-            System.Windows.MessageBox.Show(this, message, "Exit Vivre", System.Windows.MessageBoxButton.YesNo,
-                MessageBoxImage.Warning, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes))
+            Dialogs.Confirm(this, "Exit Vivre", message)))
         {
             e.Cancel = true;
             return;
@@ -648,8 +647,7 @@ public partial class MainWindow : FluentWindow
             : $"Saving preferences failed: {result.Failure?.Message ?? "unknown storage error"}";
         string message = detail + "\n\nYour latest preferences may not survive restart. After reopening Vivre, resolve the storage problem and reapply any missing preferences.";
         Log?.Error(null, message);
-        System.Windows.MessageBox.Show(this, message, "Preferences may not be saved",
-            System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+        Dialogs.Notify(this, "Preferences may not be saved", message);
     }
 
     private void OnWindowClosed(object? sender, EventArgs e)
@@ -1002,18 +1000,10 @@ public partial class MainWindow : FluentWindow
             ? string.Empty
             : $"{hidden} of them {(hidden == 1 ? "is" : "are")} hidden by the filter \"{_updateFilter}\". Clear the filter to review them.\n\n";
 
-        var confirm = new MessageBox
-        {
-            Title = "Uninstall updates",
-            Content = $"Uninstall {count} update(s) from {c.Name}?\n\n"
+        if (await Dialogs.ConfirmAsync("Uninstall updates", $"Uninstall {count} update(s) from {c.Name}?\n\n"
                       + hiddenNote
                       + "This may require a reboot. Use with care — once removed, some updates "
-                      + "can't be reinstalled through normal scans (Windows may consider them superseded).",
-            PrimaryButtonText = "Uninstall",
-            CloseButtonText = "Cancel",
-        };
-
-        if (await confirm.ShowDialogAsync() == MessageBoxResult.Primary)
+                      + "can't be reinstalled through normal scans (Windows may consider them superseded).", "Uninstall"))
         {
             await vm.UninstallCheckedAsync();
         }
@@ -1196,15 +1186,8 @@ public partial class MainWindow : FluentWindow
                 string scope = (selectionOnly || hasSelection)
                     ? $"the {count} selected machine(s)"
                     : $"all {count} machine(s) in this tab";
-                var confirm = new MessageBox
-                {
-                    Title = "Install updates",
-                    Content = $"Download and install applicable updates on {scope}?\n\n"
-                              + "Each host runs a one-time SYSTEM task. A required reboot is reported, not forced.",
-                    PrimaryButtonText = $"Install on {count}",
-                    CloseButtonText = "Cancel",
-                };
-                if (await confirm.ShowDialogAsync() != MessageBoxResult.Primary)
+                if (!await Dialogs.ConfirmAsync("Install updates", $"Download and install applicable updates on {scope}?\n\n"
+                              + "Each host runs a one-time SYSTEM task. A required reboot is reported, not forced.", $"Install on {count}"))
                 {
                     return;
                 }
@@ -1255,12 +1238,7 @@ public partial class MainWindow : FluentWindow
 
     private async Task ShowInstallTargetsChangedAsync()
     {
-        await new MessageBox
-        {
-            Title = "Install cancelled",
-            Content = "A target name changed while confirmation was open. Review the targets and try again.",
-            CloseButtonText = "OK",
-        }.ShowDialogAsync();
+        await Dialogs.InformAsync("Install cancelled", "A target name changed while confirmation was open. Review the targets and try again.");
     }
 
     /// <summary>Re-seed every loaded row's <see cref="Computer.RequiresStagedPatching"/> from the persisted
@@ -1379,8 +1357,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, "Could not open tab in Patching",
-                System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Notify(this, "Could not open tab in Patching", ex.Message);
         }
     }
 
@@ -1395,14 +1372,7 @@ public partial class MainWindow : FluentWindow
         {
             int n = tab.Computers.Count;
             string detail = n > 0 ? $"{n} machine(s)" : "a running operation";
-            var confirm = new MessageBox
-            {
-                Title = "Close tab",
-                Content = $"Close \"{tab.Title}\"? It has {detail}.\n\nMachines stay in any saved list — re-open to bring them back.",
-                PrimaryButtonText = "Close tab",
-                CloseButtonText = "Keep open",
-            };
-            if (await confirm.ShowDialogAsync() != MessageBoxResult.Primary) return;
+            if (!await Dialogs.ConfirmAsync("Close tab", $"Close \"{tab.Title}\"? It has {detail}.\n\nMachines stay in any saved list — re-open to bring them back.", "Close tab", "Keep open")) return;
         }
 
         Shell?.CloseTabCommand.Execute(tab);
@@ -1440,16 +1410,8 @@ public partial class MainWindow : FluentWindow
         int withWork = tabs.Count(t => t.HasWork);
         if (withWork > 0)
         {
-            var confirm = new MessageBox
-            {
-                Title = "Close tabs",
-                Content = $"Close {tabs.Count} tab(s)? {withWork} still ha{(withWork == 1 ? "s" : "ve")} machines or a running operation.\n\n"
-                          + "Machines stay in any saved list — re-open to bring them back.",
-                PrimaryButtonText = $"Close {tabs.Count}",
-                CloseButtonText = "Keep open",
-            };
-
-            if (await confirm.ShowDialogAsync() != MessageBoxResult.Primary) return;
+            if (!await Dialogs.ConfirmAsync("Close tabs", $"Close {tabs.Count} tab(s)? {withWork} still ha{(withWork == 1 ? "s" : "ve")} machines or a running operation.\n\n"
+                          + "Machines stay in any saved list — re-open to bring them back.", $"Close {tabs.Count}", "Keep open")) return;
         }
 
         foreach (WorkspaceViewModel tab in tabs) shell.CloseTabCommand.Execute(tab);
@@ -1546,8 +1508,8 @@ public partial class MainWindow : FluentWindow
         var menu = WorkspaceActions.CreateMenu(vm,
             () => ReferenceEquals(Shell?.SelectedTab, vm) && Shell.AllTabs.Contains(vm),
             (action, targets) => WorkspaceActions.Show(this, vm, action, targets),
-            () => System.Windows.MessageBox.Show(this, "The tab or selection changed. Reopen Actions and review the selected machines.",
-                "Selection changed", System.Windows.MessageBoxButton.OK, MessageBoxImage.Information));
+            () => Dialogs.Notify(this, "Selection changed", "The tab or selection changed. Reopen Actions and review the selected machines.",
+                MessageBoxImage.Information));
         foreach (var item in menu.Items.OfType<MenuItem>()) item.Header += $" — selected ({vm.SelectedComputerCount})";
         menu.Items.Add(new Separator());
         var snapshotValid = WorkspaceActions.CaptureContextValidity(vm);
@@ -1822,7 +1784,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, "Could not read list folders", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Notify(this, "Could not read list folders", ex.Message);
         }
     }
 
@@ -1836,7 +1798,7 @@ public partial class MainWindow : FluentWindow
         try { new OrganizeListsWindow(vm) { Owner = this }.ShowDialog(); }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, "Could not organize lists", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Notify(this, "Could not organize lists", ex.Message);
         }
     }
 
@@ -1856,13 +1818,11 @@ public partial class MainWindow : FluentWindow
     {
         try
         {
-            return WorkspaceListActions.Replace(vm, names, message => System.Windows.MessageBox.Show(this,
-                message, title, System.Windows.MessageBoxButton.YesNo, MessageBoxImage.Warning,
-                System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes);
+            return WorkspaceListActions.Replace(vm, names, message => Dialogs.Confirm(this, title, message));
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, title, System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Notify(this, title, ex.Message);
             return false;
         }
     }
@@ -1873,10 +1833,9 @@ public partial class MainWindow : FluentWindow
         var shell = Shell ?? throw new InvalidOperationException("The workspace is unavailable.");
         var existing = shell.FindOpenSavedListTab(source, name, excludeCurrentTab);
         if (existing is null) return false;
-        bool accepted = confirm?.Invoke(existing) ?? System.Windows.MessageBox.Show(this,
+        bool accepted = confirm?.Invoke(existing) ?? Dialogs.Confirm(this, "List already open",
             $"'{name}' is already open in the '{existing.Title}' tab.\n\nSelect that tab? Its machines and results will stay as they are.",
-            "List already open", System.Windows.MessageBoxButton.OKCancel, MessageBoxImage.Information,
-            System.Windows.MessageBoxResult.OK) == System.Windows.MessageBoxResult.OK;
+            MessageBoxImage.Information, okCancel: true, defaultAccept: true);
         if (accepted && !shell.SelectOpenTab(existing))
             throw new InvalidOperationException("That tab is no longer open. Open the list again.");
         return true;
@@ -1926,7 +1885,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, "Could not open list", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Notify(this, "Could not open list", ex.Message);
         }
     }
 
@@ -1966,12 +1925,9 @@ public partial class MainWindow : FluentWindow
         // unless the user explicitly chose a destination (including a newly created folder).
         ((Wpf.Ui.Controls.TextBox)dialog.FindName("InputBox")).TextChanged += (_, _) =>
             folderChoice.DefaultForList(((Wpf.Ui.Controls.TextBox)dialog.FindName("InputBox")).Text);
-        confirmOverwrite ??= (owner, name) => System.Windows.MessageBox.Show(owner,
-            $"Replace the saved list '{name}' with this tab's machines? Its previous saved contents will be overwritten.",
-            "Overwrite saved list", System.Windows.MessageBoxButton.YesNo, MessageBoxImage.Warning,
-            System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes;
-        showWarning ??= (owner, message) => System.Windows.MessageBox.Show(owner, message,
-            "List saved — folder unchanged", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+        confirmOverwrite ??= (owner, name) => Dialogs.Confirm(owner, "Overwrite saved list",
+            $"Replace the saved list '{name}' with this tab's machines? Its previous saved contents will be overwritten.");
+        showWarning ??= (owner, message) => Dialogs.Notify(owner, "List saved — folder unchanged", message);
         dialog.ValidateAndAccept = name =>
         {
             string? error = Vivre.Core.Computers.ComputerListStore.NameError(name);
@@ -2016,14 +1972,7 @@ public partial class MainWindow : FluentWindow
         {
             string? revision = vm.SavedListRevision(name);
             if (revision is null) throw new IOException("That list no longer exists; reopen the Lists menu.");
-            var confirm = new MessageBox
-            {
-                Title = "Delete list",
-                Content = $"Delete the saved list '{name}'? Loaded machines stay in the tab. You can recover it from Lists ▾ → Restore deleted list.",
-                PrimaryButtonText = "Delete",
-                CloseButtonText = "Cancel",
-            };
-            if (await confirm.ShowDialogAsync() == MessageBoxResult.Primary)
+            if (await Dialogs.ConfirmAsync("Delete list", $"Delete the saved list '{name}'? Loaded machines stay in the tab. You can recover it from Lists ▾ → Restore deleted list.", "Delete"))
             {
                 vm.DeleteList(name, revision);
                 foreach (var tab in Shell?.AllTabs ?? []) tab.RecordListDeleted(name);
@@ -2031,7 +1980,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, "Could not delete list", System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+            Dialogs.Notify(this, "Could not delete list", ex.Message);
         }
     }
 }

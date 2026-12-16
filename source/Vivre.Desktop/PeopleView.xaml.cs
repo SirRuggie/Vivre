@@ -171,8 +171,8 @@ public partial class PeopleView : UserControl, IDisposable
     private void OnClear(object sender, RoutedEventArgs e)
     {
         if (Model.CanStop || Model.Rows.Count == 0) return;
-        if (System.Windows.MessageBox.Show(Window.GetWindow(this), "Clear all People lookup results and review decisions?",
-            "Clear People results", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes) Model.Clear();
+        if (Dialogs.Confirm(Window.GetWindow(this), "Clear People results", "Clear all People lookup results and review decisions?",
+            MessageBoxImage.Question)) Model.Clear();
     }
     private void OnStop(object sender, RoutedEventArgs e) => Model.Stop();
     private void OnUndoRemoval(object sender, RoutedEventArgs e) => Model.UndoRemoval();
