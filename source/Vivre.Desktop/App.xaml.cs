@@ -27,6 +27,8 @@ namespace Vivre.Desktop;
 /// </summary>
 public partial class App : Application
 {
+    private bool _startupComplete;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -49,6 +51,36 @@ public partial class App : Application
             () => Current?.Dispatcher.CheckAccess() ?? true;
 #endif
 
+        // The activity log and the global safety nets come first, so a failure while the services below
+        // are being built is recorded too (with its stack trace in the log file).
+        var activity = new ActivityLog();
+        // Global safety net: never die silently. Unhandled exceptions (e.g. from an async void
+        // event handler) are logged to the activity log + rolling file instead of taking the app
+        // down with nothing recorded — the failure mode the rewrite was meant to eliminate.
+        DispatcherUnhandledException += (_, args) =>
+        {
+            activity.ErrorWithDetail(null, $"Unexpected error: {args.Exception.GetType().Name}: {args.Exception.Message}", args.Exception);
+            // Keep the app alive once the window is up; the operation that failed is logged. A failure while
+            // the app is still starting is NOT swallowed: with no window yet, "handled" would leave an invisible
+            // process running, so it fails exactly as before — but now with its stack trace in the log.
+            args.Handled = _startupComplete;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception ex)
+            {
+                // Fatal, usually off the UI thread, during teardown — write straight to the file sink.
+                // Routing through the dispatcher (activity.Error) can throw/block as it shuts down,
+                // losing this line.
+                activity.Fatal(null, $"Fatal error: {ex.GetType().Name}: {ex.Message}", ex);
+            }
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            activity.ErrorWithDetail(null, $"Background task error: {args.Exception.GetType().Name}: {args.Exception.Message}", args.Exception);
+            args.SetObserved();
+        };
+
         // Shared singletons (one PowerShell host, one credential store, …) used by every tab.
         // Wrap the real WinRM host so a host that rejects Kerberos (0x80090322) is recorded once and
         // routed to SMB/DCOM instead of re-paying the ~20s doomed WinRM connect. Transparent to every
@@ -64,7 +96,6 @@ public partial class App : Application
         var rdpHosts = new RdpHostStore();
         var rdpCreds = new RdpCredentialStore();
         var credentials = new CredentialStore();
-        var activity = new ActivityLog();
         // Settings-save failures surface through the activity log (a static hook because the store is
         // new()-constructed in several places — see AppSettingsStore.ActivityLog). The machine-wide shared
         // store (operational settings under C:\ProgramData\Vivre) reports read failures the same way.
@@ -88,30 +119,6 @@ public partial class App : Application
         // Reaps orphaned Vivre_Reboot_* services left when the SMB/SCM reboot fallback's best-effort
         // delete lost the race with the reboot; swept per host on list load (once per session).
         var reaper = new OrphanRebootServiceReaper(pinger, activity);
-
-        // Global safety net: never die silently. Unhandled exceptions (e.g. from an async void
-        // event handler) are logged to the activity log + rolling file instead of taking the app
-        // down with nothing recorded — the failure mode the rewrite was meant to eliminate.
-        DispatcherUnhandledException += (_, args) =>
-        {
-            activity.Error(null, $"Unexpected error: {args.Exception.GetType().Name}: {args.Exception.Message}");
-            args.Handled = true; // keep the app alive; the operation that failed is logged
-        };
-        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
-        {
-            if (args.ExceptionObject is Exception ex)
-            {
-                // Fatal, usually off the UI thread, during teardown — write straight to the file sink.
-                // Routing through the dispatcher (activity.Error) can throw/block as it shuts down,
-                // losing this line.
-                activity.Fatal(null, $"Fatal error: {ex.GetType().Name}: {ex.Message}");
-            }
-        };
-        TaskScheduler.UnobservedTaskException += (_, args) =>
-        {
-            activity.Error(null, $"Background task error: {args.Exception.GetType().Name}: {args.Exception.Message}");
-            args.SetObserved();
-        };
 
         // Persisted preferences (theme). Read + apply the saved theme before the window shows so
         // the user's choice survives restarts; a read failure falls back to the App.xaml default.
@@ -154,6 +161,7 @@ public partial class App : Application
             ScriptLibrary = scripts,
         };
         window.Show();
+        _startupComplete = true;
     }
 
     /// <summary>Applies a saved theme name ("Light" / "Dark" / "System").</summary>

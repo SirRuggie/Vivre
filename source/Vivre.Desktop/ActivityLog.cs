@@ -46,7 +46,9 @@ public sealed class ActivityLog : IActivityLog
             .WriteTo.File(
                 Path.Combine(dir, "vivre-.log"),
                 rollingInterval: RollingInterval.Day,
-                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u3}] {Message:lj}{NewLine}")
+                // {Exception} renders nothing for ordinary lines, so they are unchanged; ErrorWithDetail/Fatal
+                // lines get the full exception (stack trace, inner exceptions) on the following lines.
+                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u3}] {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
     }
 
@@ -63,6 +65,9 @@ public sealed class ActivityLog : IActivityLog
     public void Warn(string? machine, string message, string? origin) => Add(LogSeverity.Warning, machine, message, origin);
 
     public void Error(string? machine, string message, string? origin) => Add(LogSeverity.Error, machine, message, origin);
+
+    public void ErrorWithDetail(string? machine, string message, Exception exception) =>
+        Add(LogSeverity.Error, machine, message, origin: null, exception);
 
     public void Clear()
     {
@@ -87,11 +92,11 @@ public sealed class ActivityLog : IActivityLog
     /// can throw or block then, losing the very line you most want. The in-memory list isn't updated
     /// (the window won't render as the app dies); the durable record is the file.
     /// </summary>
-    public void Fatal(string? machine, string message)
+    public void Fatal(string? machine, string message, Exception? exception = null)
     {
         try
         {
-            _file.Write(LogEventLevel.Error, "{Machine} {Message}", machine ?? "-", message);
+            _file.Write(LogEventLevel.Error, exception, "{Machine} {Message}", machine ?? "-", message);
         }
         catch
         {
@@ -117,7 +122,7 @@ public sealed class ActivityLog : IActivityLog
         }
     }
 
-    private void Add(LogSeverity severity, string? machine, string message, string? origin = null)
+    private void Add(LogSeverity severity, string? machine, string message, string? origin = null, Exception? exception = null)
     {
         var entry = new LogEntry(DateTime.Now, severity, machine, message) { Origin = origin };
 
@@ -131,7 +136,7 @@ public sealed class ActivityLog : IActivityLog
             // The tag is pre-formatted into a suffix (rather than a bare "{Origin}" slot) so an untagged call
             // writes EXACTLY the line it wrote before — no trailing separator, no empty brackets.
             string tag = string.IsNullOrWhiteSpace(origin) ? string.Empty : $"  [{origin}]";
-            _file.Write(ToLevel(severity), "{Machine} {Message}{Origin}", machine ?? "-", message, tag);
+            _file.Write(ToLevel(severity), exception, "{Machine} {Message}{Origin}", machine ?? "-", message, tag);
         }
         catch
         {
