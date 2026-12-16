@@ -38,12 +38,12 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
             _treeEditsAllowed = true;
             if (_hostStore.RecoveryMessage is { } recovery)
             {
-                _activity.Warn(null, recovery);
+                ReportWarn(null, recovery);
             }
         }
         catch (Exception ex)
         {
-            _activity.Error(null, $"Couldn't load the Cross-Domain RDP host tree. The view is empty and editing is disabled to protect the saved files; restore a valid primary or backup and reopen Vivre. {ex.Message}");
+            ReportError(null, $"Couldn't load the Cross-Domain RDP host tree. The view is empty and editing is disabled to protect the saved files; restore a valid primary or backup and reopen Vivre. {ex.Message}");
             tree = new RdpHostTree();
             _treeEditsAllowed = false;
         }
@@ -57,6 +57,39 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
     }
 
     public string Title => "Cross-Domain RDP";
+
+    /// <summary>The latest RDP warning or error, shown in the host column. The Activity log (where these
+    /// also go) isn't visible in this section, so without this a failed Connect or Save looked like nothing
+    /// happened. Replaced by the next problem; cleared when the operator closes it or a session opens.</summary>
+    [ObservableProperty]
+    public partial string? Notice { get; set; }
+
+    /// <summary>Whether <see cref="Notice"/> is an error (red) rather than a warning (amber).</summary>
+    [ObservableProperty]
+    public partial bool NoticeIsError { get; set; }
+
+    /// <summary>Bound two-way to the notice bar: the bar's close button sets it false.</summary>
+    [ObservableProperty]
+    public partial bool IsNoticeOpen { get; set; }
+
+    private void ReportWarn(string? machine, string message)
+    {
+        _activity.Warn(machine, message);
+        ShowNotice(message, isError: false);
+    }
+
+    private void ReportError(string? machine, string message)
+    {
+        _activity.Error(machine, message);
+        ShowNotice(message, isError: true);
+    }
+
+    private void ShowNotice(string message, bool isError)
+    {
+        Notice = message;
+        NoticeIsError = isError;
+        IsNoticeOpen = true;
+    }
 
     public bool CanClose => true;
 
@@ -125,7 +158,7 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
         RdpHost host = hostNode.Host;
         if (string.IsNullOrWhiteSpace(host.Server))
         {
-            _activity.Warn(null, $"{hostNode.Name} has no server address — edit it first.");
+            ReportWarn(null, $"{hostNode.Name} has no server address — edit it first.");
             return true;
         }
 
@@ -137,7 +170,7 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
         }
         catch (Exception ex)
         {
-            _activity.Error(host.Server, $"Couldn't read saved credentials for {hostNode.Name}: {ex.Message}");
+            ReportError(host.Server, $"Couldn't read saved credentials for {hostNode.Name}: {ex.Message}");
             return true;
         }
 
@@ -146,9 +179,10 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
             string? credentialId = RdpCredentialStore.ResolveCredentialId(host, RdpTree.AncestorsOf(_tree, host));
             if (!string.IsNullOrEmpty(credentialId))
             {
-                _activity.Error(host.Server, $"The saved login referenced by '{hostNode.Name}' is unavailable. The host tree and encrypted credential backup may be from different saves; edit this host or its credential folder and re-enter the login.");
+                ReportError(host.Server, $"The saved login referenced by '{hostNode.Name}' is unavailable. The host tree and encrypted credential backup may be from different saves; edit this host or its credential folder and re-enter the login.");
                 return true;
             }
+            // The view already shows a dialog for this case (return false), so no notice bar too.
             _activity.Warn(host.Server, $"No saved credentials for '{hostNode.Name}' — right-click the host and choose Edit… to add a login.");
             return false;
         }
@@ -158,6 +192,7 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
         Sessions.Add(session);
         OnPropertyChanged(nameof(HasSessions));
         SelectedSession = session;
+        IsNoticeOpen = false; // an earlier connect problem no longer applies
         _activity.Info(host.Server, $"Opening remote desktop to {hostNode.Name} ({host.Server}).");
         return true;
     }
@@ -262,12 +297,12 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
         }
         catch (Exception ex)
         {
-            _activity.Error(null, $"Couldn't load the saved RDP login for editing. The encrypted credential files were left unchanged: {ex.Message}");
+            ReportError(null, $"Couldn't load the saved RDP login for editing. The encrypted credential files were left unchanged: {ex.Message}");
             return null;
         }
         if (!string.IsNullOrEmpty(credentialId) && credential is null)
         {
-            _activity.Error(null, "A saved login referenced by the RDP host tree is unavailable. The host tree and encrypted credential backup may be from different saves; re-enter that login before saving the edited item.");
+            ReportError(null, "A saved login referenced by the RDP host tree is unavailable. The host tree and encrypted credential backup may be from different saves; re-enter that login before saving the edited item.");
         }
         return credential;
     }
@@ -285,7 +320,7 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
                 {
                     setRef(existingId);
                     ReportCredentialRecovery();
-                    _activity.Error(null, "The referenced saved login is unavailable, so Vivre preserved its reference instead of clearing it. Re-enter both the username and password to replace the missing login.");
+                    ReportError(null, "The referenced saved login is unavailable, so Vivre preserved its reference instead of clearing it. Re-enter both the username and password to replace the missing login.");
                     return true;
                 }
                 setRef(null);
@@ -306,7 +341,7 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
         }
         catch (Exception ex)
         {
-            _activity.Error(null, $"Couldn't save the RDP login, so the connection-tree edit was not applied. Resolve the credential storage error and retry; existing saved login data remains available from the primary or recovery backup when possible. {ex.Message}");
+            ReportError(null, $"Couldn't save the RDP login, so the connection-tree edit was not applied. Resolve the credential storage error and retry; existing saved login data remains available from the primary or recovery backup when possible. {ex.Message}");
             return false;
         }
     }
@@ -315,7 +350,7 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
     {
         if (_creds.RecoveryMessage is { } recovery && !string.Equals(recovery, _reportedCredentialRecovery, StringComparison.Ordinal))
         {
-            _activity.Warn(null, recovery);
+            ReportWarn(null, recovery);
             _reportedCredentialRecovery = recovery;
         }
     }
@@ -419,7 +454,7 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
             string credentialState = _credentialSavedBeforeTreeSave
                 ? " The encrypted login change was saved first, but the host-tree reference/change was not; retry the edit after resolving the storage error. A newly entered login may remain unused until that retry."
                 : string.Empty;
-            _activity.Error(null, $"Couldn't save the Cross-Domain RDP host tree. The host-tree change remains visible only in the current tab and was not saved; reopen the tab to return to the saved tree.{credentialState} {ex.Message}");
+            ReportError(null, $"Couldn't save the Cross-Domain RDP host tree. The host-tree change remains visible only in the current tab and was not saved; reopen the tab to return to the saved tree.{credentialState} {ex.Message}");
             _credentialSavedBeforeTreeSave = false;
         }
     }
@@ -427,7 +462,7 @@ public partial class CrossDomainRdpViewModel : ObservableObject, ITabViewModel, 
     private bool CanEditTree()
     {
         if (_treeEditsAllowed) return true;
-        _activity.Error(null, "RDP host-tree editing is disabled because the saved tree could not be loaded. Restore a valid primary or backup and reopen Vivre.");
+        ReportError(null, "RDP host-tree editing is disabled because the saved tree could not be loaded. Restore a valid primary or backup and reopen Vivre.");
         return false;
     }
 

@@ -8,6 +8,8 @@ it ships, then gets a dated heading.
 
 ### Fixed
 
+- **Cross-Domain RDP problems are now visible on the RDP page.** A host with no server address, an unreadable or missing saved login, or a failed save used to appear only in the Activity log, which the RDP section doesn't show, so Connect or Save seemed to do nothing. A problem bar above the host list now shows the latest one; close it with its ✕, and it clears when a session opens.
+
 - **"Restart - if reboot pending" no longer reboots machines the grid shows as not pending.** The bundled script counted pending file renames, which Vivre's Reboot column deliberately ignores because they over-report on long-uptime servers. It now uses the same signals as the grid (CBS, Windows Update, ConfigMgr). "Why is a reboot pending" shows file renames as information only.
 - **The Updates panel filter no longer hides updates from All and Uninstall.** With a KB/title filter typed, All now ticks only the updates shown (None still clears everything), and the Uninstall confirmation says how many ticked updates the filter is hiding. The filter also no longer sticks to the previously clicked machine or carries into its Details window.
 

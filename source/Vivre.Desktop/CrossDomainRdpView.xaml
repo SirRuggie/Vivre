@@ -50,8 +50,27 @@
                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="3,3,0,0" />
             </UniformGrid>
 
-            <TextBlock Grid.Row="2" Text="HOSTS" FontSize="11" FontWeight="SemiBold" Margin="2,16,0,6"
-                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            <StackPanel Grid.Row="2">
+                <!-- RDP problems (no address, unreadable or missing login, failed save) are otherwise only in the
+                     Activity log, which this section doesn't show. Kept in the host column so showing it never
+                     resizes a live session. -->
+                <ui:InfoBar Margin="0,12,0,0" Title="RDP problem" Message="{Binding Notice}"
+                            IsOpen="{Binding IsNoticeOpen, Mode=TwoWay}" IsClosable="True"
+                            AutomationProperties.Name="Cross-Domain RDP problem">
+                    <ui:InfoBar.Style>
+                        <Style TargetType="{x:Type ui:InfoBar}" BasedOn="{StaticResource {x:Type ui:InfoBar}}">
+                            <Setter Property="Severity" Value="Warning" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding NoticeIsError}" Value="True">
+                                    <Setter Property="Severity" Value="Error" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ui:InfoBar.Style>
+                </ui:InfoBar>
+                <TextBlock Text="HOSTS" FontSize="11" FontWeight="SemiBold" Margin="2,16,0,6"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            </StackPanel>
 
             <Border Grid.Row="3" CornerRadius="8"
                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
