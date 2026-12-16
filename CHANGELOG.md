@@ -6,6 +6,10 @@ it ships, then gets a dated heading.
 
 ## Unreleased
 
+### Fixed
+
+- **The Updates panel filter no longer hides updates from All and Uninstall.** With a KB/title filter typed, All now ticks only the updates shown (None still clears everything), and the Uninstall confirmation says how many ticked updates the filter is hiding. The filter also no longer sticks to the previously clicked machine or carries into its Details window.
+
 ## 1.22.1 — 2026-12-16
 
 ### Fixed

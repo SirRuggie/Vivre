@@ -22,6 +22,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <local:InverseBooleanConverter x:Key="InverseBool" />
         <local:EnumEqualsConverter x:Key="EnumEquals" />
+        <local:OwnedCollectionViewConverter x:Key="OwnedView" />
         <local:LogSeverityBrushConverter x:Key="SeverityBrush" />
         <local:LogSeveritySymbolConverter x:Key="SeveritySymbol" />
         <local:StringToVisibilityConverter x:Key="StringToVis" />
@@ -1214,8 +1215,11 @@
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0" Orientation="Horizontal"
                                                             IsEnabled="{Binding IsFocusedPatching, Converter={StaticResource InverseBool}}">
-                                                    <ui:Button Content="All" Appearance="Secondary" Padding="10,2" Command="{Binding SelectAllUpdatesCommand}" />
-                                                    <ui:Button Content="None" Appearance="Secondary" Padding="10,2" Margin="6,0,0,0" Command="{Binding SelectNoUpdatesCommand}" />
+                                                    <ui:Button Content="All" Appearance="Secondary" Padding="10,2" Command="{Binding SelectAllUpdatesCommand}"
+                                                               CommandParameter="{Binding Text, ElementName=UpdateFilterBox}"
+                                                               ToolTip="Tick every update shown. Updates hidden by the filter are left as they are." />
+                                                    <ui:Button Content="None" Appearance="Secondary" Padding="10,2" Margin="6,0,0,0" Command="{Binding SelectNoUpdatesCommand}"
+                                                               ToolTip="Untick every update, including any hidden by the filter." />
                                                 </StackPanel>
                                                 <ui:TextBox Grid.Column="1" x:Name="UpdateFilterBox" Width="220" HorizontalAlignment="Right"
                                                             Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True"
@@ -1264,7 +1268,7 @@
                                             <TabItem Header="Applicable"
                                                      IsSelected="{Binding IsInstalledMode, Converter={StaticResource InverseBool}, Mode=TwoWay}">
                                                 <Grid>
-                                                    <ui:DataGrid ItemsSource="{Binding FocusedComputer.ApplicableUpdates}"
+                                                    <ui:DataGrid x:Name="ApplicableUpdatesGrid" ItemsSource="{Binding FocusedComputer.ApplicableUpdates, Converter={StaticResource OwnedView}}"
                                                                  IsEnabled="{Binding IsFocusedPatching, Converter={StaticResource InverseBool}}"
                                                                  AutoGenerateColumns="False" IsReadOnly="True"
                                                                  CanUserAddRows="False" CanUserDeleteRows="False"
@@ -1383,7 +1387,7 @@
                                             <TabItem Header="Installed"
                                                      IsSelected="{Binding IsInstalledMode, Mode=TwoWay}">
                                                 <Grid>
-                                                    <ui:DataGrid ItemsSource="{Binding FocusedComputer.InstalledUpdates}"
+                                                    <ui:DataGrid x:Name="InstalledUpdatesGrid" ItemsSource="{Binding FocusedComputer.InstalledUpdates, Converter={StaticResource OwnedView}}"
                                                                  IsEnabled="{Binding IsFocusedPatching, Converter={StaticResource InverseBool}}"
                                                                  AutoGenerateColumns="False" IsReadOnly="True"
                                                                  CanUserAddRows="False" CanUserDeleteRows="False"

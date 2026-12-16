@@ -2509,15 +2509,16 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
         && !_heldRows.ContainsKey(c.Name)
         && c.InstalledUpdates.Any(u => u.IsSelected && u.IsUninstallable);
 
-    /// <summary>Ticks every update in the focused machine's checklist.</summary>
+    /// <summary>Ticks every update in the focused machine's checklist that the dock's filter shows
+    /// (<paramref name="filter"/> is the filter box text). Hidden rows keep their current tick.</summary>
     [RelayCommand]
-    private void SelectAllUpdates() => SetAllUpdatesSelected(true);
+    private void SelectAllUpdates(string? filter) => SetAllUpdatesSelected(true, filter);
 
-    /// <summary>Unticks every update in the focused machine's checklist.</summary>
+    /// <summary>Unticks every update in the focused machine's checklist, shown or hidden.</summary>
     [RelayCommand]
-    private void SelectNoUpdates() => SetAllUpdatesSelected(false);
+    private void SelectNoUpdates() => SetAllUpdatesSelected(false, null);
 
-    private void SetAllUpdatesSelected(bool selected)
+    private void SetAllUpdatesSelected(bool selected, string? filter)
     {
         if (FocusedComputer is not { } c)
         {
@@ -2526,14 +2527,10 @@ public partial class WorkspaceViewModel : ObservableObject, ITabViewModel, IDisp
 
         bool installed = IsInstalledMode;
         ObservableCollection<SelectableUpdate> target = installed ? c.InstalledUpdates : c.ApplicableUpdates;
-        foreach (SelectableUpdate update in target)
-        {
-            // "All" never selects a non-removable update in Installed scope (neither WUA nor DISM
-            // can remove it, so ticking it is meaningless), and never re-ticks an update already
-            // installed this session in Applicable scope (it can't be re-targeted). "None" always clears.
-            bool tickable = installed ? update.IsUninstallable : !update.InstalledThisSession;
-            update.IsSelected = selected && tickable;
-        }
+        // "All" never selects a non-removable update in Installed scope (neither WUA nor DISM can
+        // remove it), never re-ticks an update already installed this session in Applicable scope,
+        // and never ticks a row the filter hides. "None" always clears every row.
+        UpdateChecklistFilter.SetAll(target, selected, installed, filter);
     }
 
     // --- checklist enable-state tracking ----------------------------------

@@ -77,6 +77,12 @@ public partial class MainWindow : FluentWindow
     {
         InitializeComponent();
         PeopleStatusBarHost.Content = PeopleSection.TakeStatusBar();
+
+        // A focus change hands each Updates dock grid a new machine's owned view; filter it on arrival.
+        // MainWindow lives for the whole app, so these subscriptions never need removing.
+        var itemsSource = DependencyPropertyDescriptor.FromProperty(ItemsControl.ItemsSourceProperty, typeof(ItemsControl));
+        itemsSource.AddValueChanged(ApplicableUpdatesGrid, (_, _) => ApplyUpdateFilterTo(ApplicableUpdatesGrid));
+        itemsSource.AddValueChanged(InstalledUpdatesGrid, (_, _) => ApplyUpdateFilterTo(InstalledUpdatesGrid));
         Loaded += OnWindowLoaded;
         Closed += OnWindowClosed;
     }
@@ -830,7 +836,7 @@ public partial class MainWindow : FluentWindow
             HideDock();
         }
 
-        ApplyUpdateFilter((Shell?.SelectedTab as WorkspaceViewModel)?.FocusedComputer);
+        ApplyUpdateFilter();
     }
 
     private void ShowDock()
@@ -960,33 +966,26 @@ public partial class MainWindow : FluentWindow
     private void OnUpdateFilterChanged(object sender, TextChangedEventArgs e)
     {
         _updateFilter = (sender as System.Windows.Controls.TextBox)?.Text?.Trim() ?? string.Empty;
-        ApplyUpdateFilter((Shell?.SelectedTab as WorkspaceViewModel)?.FocusedComputer);
+        ApplyUpdateFilter();
     }
 
-    private void ApplyUpdateFilter(Computer? focused)
+    // The dock grids bind through OwnedCollectionViewConverter, so each grid's ItemsSource is a view
+    // owned by the dock: filtering it never touches the list's shared default view (the Details window
+    // binds the same lists). Re-applied whenever focus moves and a grid gets a new machine's view.
+    private void ApplyUpdateFilter()
     {
-        if (focused is null) return;
-
-        ApplyUpdateFilterTo(focused.ApplicableUpdates);
-        ApplyUpdateFilterTo(focused.InstalledUpdates);
+        ApplyUpdateFilterTo(ApplicableUpdatesGrid);
+        ApplyUpdateFilterTo(InstalledUpdatesGrid);
     }
 
-    private void ApplyUpdateFilterTo(System.Collections.IEnumerable collection)
+    private void ApplyUpdateFilterTo(ItemsControl? grid)
     {
-        ICollectionView? view = System.Windows.Data.CollectionViewSource.GetDefaultView(collection);
-        if (view is null) return;
+        if (grid?.ItemsSource is not ICollectionView view) return;
 
-        if (_updateFilter.Length == 0)
-        {
-            view.Filter = null;
-        }
-        else
-        {
-            string f = _updateFilter;
-            view.Filter = o => o is Vivre.Core.Updates.SelectableUpdate u
-                && ((u.Kb?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false)
-                    || (u.Title?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false));
-        }
+        string f = _updateFilter;
+        view.Filter = f.Length == 0
+            ? null
+            : o => o is Vivre.Core.Updates.SelectableUpdate u && Vivre.Core.Updates.UpdateChecklistFilter.Matches(u, f);
     }
 
     private async void OnUninstallChecked(object sender, RoutedEventArgs e)
@@ -996,10 +995,18 @@ public partial class MainWindow : FluentWindow
         int count = c.InstalledUpdates.Count(u => u.IsSelected && u.IsUninstallable);
         if (count == 0) return;
 
+        // Ticked updates the filter hides are still uninstalled — say so rather than act on rows
+        // the operator can't see without telling them.
+        int hidden = Vivre.Core.Updates.UpdateChecklistFilter.HiddenSelectedUninstallable(c.InstalledUpdates, _updateFilter);
+        string hiddenNote = hidden == 0
+            ? string.Empty
+            : $"{hidden} of them {(hidden == 1 ? "is" : "are")} hidden by the filter \"{_updateFilter}\". Clear the filter to review them.\n\n";
+
         var confirm = new MessageBox
         {
             Title = "Uninstall updates",
             Content = $"Uninstall {count} update(s) from {c.Name}?\n\n"
+                      + hiddenNote
                       + "This may require a reboot. Use with care — once removed, some updates "
                       + "can't be reinstalled through normal scans (Windows may consider them superseded).",
             PrimaryButtonText = "Uninstall",
